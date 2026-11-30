@@ -30,4 +30,13 @@
     <string name="radiators_error_network">Cannot reach Server. Check your internet connection, then try again.</string>
     <string name="radiators_error_session_expired">Your session has expired. Sign in again to see your radiators.</string>
     <string name="radiators_error_service_unavailable">Server is unavailable or under maintenance. Try again later.</string>
+    <string name="radiators_power_description">Marche/arrêt du radiateur %1$s</string>
+    <string name="radiators_setpoint_decrease">Baisser la consigne</string>
+    <string name="radiators_setpoint_increase">Augmenter la consigne</string>
+    <string name="radiators_command_pending">Envoi de la commande en cours</string>
+    <string name="radiators_command_error_network">Impossible de joindre le serveur. La commande n’a pas été envoyée.</string>
+    <string name="radiators_command_error_session_expired">Votre session a expiré. Reconnectez-vous pour piloter vos radiateurs.</string>
+    <string name="radiators_command_error_service_unavailable">Le serveur est indisponible. La commande n’a pas été envoyée.</string>
+    <string name="radiators_command_error_rejected">Le radiateur n’a pas pu exécuter la commande. Il est peut-être injoignable.</string>
+    <string name="radiators_command_error_no_confirmation">Le radiateur n’a pas confirmé la commande. Vérifiez son état avant de réessayer.</string>
 </resources>

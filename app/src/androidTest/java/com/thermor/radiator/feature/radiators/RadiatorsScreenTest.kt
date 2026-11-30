@@ -3,6 +3,8 @@ package com.thermor.radiator.feature.radiators
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thermor.radiator.R
+import com.thermor.radiator.feature.radiators.data.CommandError
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
@@ -92,6 +95,81 @@ class RadiatorsScreenTest {
         composeRule.onAllNodesWithText("Salon").assertCountEquals(2)
         composeRule.onNodeWithText("Radiateur 2").assertIsDisplayed()
         composeRule.onNodeWithText("Radiateur 3").assertIsDisplayed()
+    }
+
+    private val salon =
+        Radiator(
+            id = "io://g/1#1",
+            name = "Radiateur 1",
+            measuredTemperature = 19.5,
+            operatingState = OperatingState.ON,
+            setpoint = 21.0,
+            room = "Salon",
+            canSwitchPower = true,
+            setpointRange = 7.0..28.0,
+        )
+
+    @Test
+    fun switchAndStepButtonsSendCommandsForTheirRadiator() {
+        val sent = mutableListOf<String>()
+        show(
+            RadiatorsUiState(isLoading = false, radiators = listOf(salon)),
+            RadiatorsActions(
+                onPowerChange = { id, on -> sent += "power $id $on" },
+                onSetpointStep = { id, steps -> sent += "setpoint $id $steps" },
+            ),
+        )
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_power_description, "Salon")).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_setpoint_increase)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_setpoint_decrease)).performClick()
+
+        assertEquals(
+            listOf("power ${salon.id} false", "setpoint ${salon.id} 1", "setpoint ${salon.id} -1"),
+            sent,
+        )
+    }
+
+    @Test
+    fun pendingCommandShowsProgressInsteadOfTheSwitchAndTheChosenSetpoint() {
+        show(
+            RadiatorsUiState(
+                isLoading = false,
+                radiators = listOf(salon),
+                pendingCommands = setOf(salon.id),
+                draftSetpoints = mapOf(salon.id to 22.5),
+            ),
+        )
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_command_pending)).assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription(
+                text(R.string.radiators_power_description, "Salon"),
+            ).assertDoesNotExist()
+        composeRule.onNodeWithText(temperature(22.5)).assertIsDisplayed()
+        composeRule.onNodeWithText(temperature(21.0)).assertDoesNotExist()
+    }
+
+    @Test
+    fun failedCommandIsReportedOnItsRadiator() {
+        show(
+            RadiatorsUiState(
+                isLoading = false,
+                radiators = listOf(salon),
+                commandErrors = mapOf(salon.id to CommandError.NO_CONFIRMATION),
+            ),
+        )
+
+        composeRule.onNodeWithText(text(R.string.radiators_command_error_no_confirmation)).assertIsDisplayed()
+        composeRule.onNodeWithText(temperature(21.0)).assertIsDisplayed()
+    }
+
+    @Test
+    fun setpointCannotGoBeyondTheRadiatorRange() {
+        show(RadiatorsUiState(isLoading = false, radiators = listOf(salon.copy(setpoint = 28.0))))
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_setpoint_increase)).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_setpoint_decrease)).assertIsEnabled()
     }
 
     @Test

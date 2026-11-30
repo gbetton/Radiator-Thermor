@@ -1,7 +1,9 @@
 package com.thermor.radiator.feature.radiators
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,31 +11,43 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.thermor.radiator.R
+import com.thermor.radiator.feature.radiators.data.CommandError
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.ui.theme.HeatingColor
 import java.text.NumberFormat
 
 /**
- * One radiator: its room, whether it heats, the measured temperature and, while it heats, its setpoint.
- * [showDeviceName] adds the radiator's own name under the room, to tell apart radiators of the same room.
+ * One radiator: its room, whether it heats with a switch to change it, the measured temperature and,
+ * while it heats, its setpoint with − and + buttons. [showDeviceName] adds the radiator's own name under
+ * the room, to tell apart radiators of the same room.
  */
 @Composable
 fun RadiatorCard(
     radiator: Radiator,
     showDeviceName: Boolean = false,
+    commandState: RadiatorCommandState = RadiatorCommandState(),
+    onPowerChange: (Boolean) -> Unit = {},
+    onSetpointStep: (Int) -> Unit = {},
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -43,34 +57,85 @@ fun RadiatorCard(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = CARD_ALPHA),
             ),
     ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = radiator.title, style = MaterialTheme.typography.titleMedium)
-                if (showDeviceName) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(text = radiator.title, style = MaterialTheme.typography.titleMedium)
+                    if (showDeviceName) {
+                        Text(
+                            text = radiator.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text(
-                        text = radiator.name,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(radiator.operatingState.labelRes()),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = radiator.operatingState.color(),
                     )
                 }
+                PowerControl(radiator = radiator, isPending = commandState.isPending, onPowerChange = onPowerChange)
+            }
+            Temperatures(
+                radiator = radiator,
+                commandState = commandState,
+                onSetpointStep = onSetpointStep,
+                modifier = Modifier.align(Alignment.End),
+            )
+            commandState.error?.let { error ->
                 Text(
-                    text = stringResource(radiator.operatingState.labelRes()),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = radiator.operatingState.color(),
+                    text = stringResource(error.messageRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Temperatures(radiator)
+        }
+    }
+}
+
+/** The on/off switch, replaced by a progress indicator while a command is not confirmed. */
+@Composable
+private fun PowerControl(
+    radiator: Radiator,
+    isPending: Boolean,
+    onPowerChange: (Boolean) -> Unit,
+) {
+    Box(modifier = Modifier.size(POWER_CONTROL_SIZE), contentAlignment = Alignment.Center) {
+        if (isPending) {
+            val pending = stringResource(R.string.radiators_command_pending)
+            CircularProgressIndicator(
+                modifier = Modifier.size(PROGRESS_SIZE).semantics { contentDescription = pending },
+                strokeWidth = PROGRESS_STROKE_WIDTH,
+            )
+        } else if (radiator.canSwitchPower) {
+            val description = stringResource(R.string.radiators_power_description, radiator.title)
+            Switch(
+                checked = radiator.operatingState == OperatingState.ON,
+                onCheckedChange = onPowerChange,
+                modifier = Modifier.semantics { contentDescription = description },
+            )
         }
     }
 }
 
 /**
- * The measured temperature and, while the radiator heats, an arrow to its setpoint, at the same size:
- * "19.5 °C → 21.0 °C". Screen readers get each value with what it is, since the arrow is visual only.
+ * The measured temperature and, while the radiator heats, an arrow to its setpoint at the same size,
+ * with − and + around it when the setpoint can be changed: "19.5 °C → − 21.0 °C +". A setpoint chosen
+ * and not confirmed yet shows in the regular text color; it turns orange once the radiator confirms it.
  */
 @Composable
-private fun Temperatures(radiator: Radiator) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Temperatures(
+    radiator: Radiator,
+    commandState: RadiatorCommandState,
+    onSetpointStep: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         val measured = radiator.measuredTemperature?.let { formatTemperature(it) }
         val measuredDescription =
             measured?.let { stringResource(R.string.radiators_measured_description, it) }
@@ -80,10 +145,9 @@ private fun Temperatures(radiator: Radiator) {
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { contentDescription = measuredDescription },
         )
+        val shownSetpoint = commandState.draftSetpoint ?: radiator.setpoint
         // The setpoint only matters while the radiator heats.
-        if (radiator.operatingState == OperatingState.ON && radiator.setpoint != null) {
-            val setpoint = formatTemperature(radiator.setpoint)
-            val setpointDescription = stringResource(R.string.radiators_setpoint_description, setpoint)
+        if (radiator.operatingState == OperatingState.ON && shownSetpoint != null) {
             // Decorative: the descriptions of the two temperatures already say what each one is.
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_forward),
@@ -91,13 +155,48 @@ private fun Temperatures(radiator: Radiator) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(ARROW_SIZE),
             )
+            val range = radiator.setpointRange
+            if (range != null) {
+                StepButton(
+                    iconRes = R.drawable.ic_remove,
+                    descriptionRes = R.string.radiators_setpoint_decrease,
+                    enabled = shownSetpoint > range.start,
+                    onClick = { onSetpointStep(-1) },
+                )
+            }
+            val setpoint = formatTemperature(shownSetpoint)
+            val setpointDescription = stringResource(R.string.radiators_setpoint_description, setpoint)
             Text(
                 text = setpoint,
                 style = MaterialTheme.typography.headlineMedium,
-                color = OperatingState.ON.color(),
+                color = if (commandState.draftSetpoint != null) Color.Unspecified else HeatingColor,
                 modifier = Modifier.semantics { contentDescription = setpointDescription },
             )
+            if (range != null) {
+                StepButton(
+                    iconRes = R.drawable.ic_add,
+                    descriptionRes = R.string.radiators_setpoint_increase,
+                    enabled = shownSetpoint < range.endInclusive,
+                    onClick = { onSetpointStep(1) },
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun StepButton(
+    @DrawableRes iconRes: Int,
+    @StringRes descriptionRes: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(STEP_BUTTON_SIZE)) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = stringResource(descriptionRes),
+            modifier = Modifier.size(STEP_ICON_SIZE),
+        )
     }
 }
 
@@ -126,7 +225,29 @@ private fun OperatingState.labelRes(): Int =
         OperatingState.UNKNOWN -> R.string.radiators_state_unknown
     }
 
+@StringRes
+private fun CommandError.messageRes(): Int =
+    when (this) {
+        CommandError.NETWORK -> R.string.radiators_command_error_network
+        CommandError.SESSION_EXPIRED -> R.string.radiators_command_error_session_expired
+        CommandError.SERVICE_UNAVAILABLE -> R.string.radiators_command_error_service_unavailable
+        CommandError.REJECTED -> R.string.radiators_command_error_rejected
+        CommandError.NO_CONFIRMATION -> R.string.radiators_command_error_no_confirmation
+    }
+
 private const val CARD_ALPHA = 0.85f
 
-/** The icon has inner margins: at this size the arrow itself is a little shorter than the temperature digits. */
-private val ARROW_SIZE = 36.dp
+/** Size of a Material 3 switch, so the card does not move when the progress indicator replaces it. */
+private val POWER_CONTROL_SIZE = DpSize(width = 52.dp, height = 32.dp)
+
+private val PROGRESS_SIZE = 24.dp
+
+private val PROGRESS_STROKE_WIDTH = 2.dp
+
+/** Visual size; Material keeps a 48 dp touch target around the button. */
+private val STEP_BUTTON_SIZE = 29.dp
+
+private val STEP_ICON_SIZE = 19.dp
+
+/** The icon has inner margins: at this size the arrow itself is clearly shorter than the temperature digits. */
+private val ARROW_SIZE = 29.dp
