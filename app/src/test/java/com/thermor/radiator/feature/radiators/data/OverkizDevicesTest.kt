@@ -159,4 +159,31 @@ class OverkizDevicesTest {
         assertEquals(false, pilotWire.canSwitchPower)
         assertNull(pilotWire.setpointRange)
     }
+
+    @Test
+    fun `an unreachable radiator is offline, not off, and its stale temperature is dropped`() {
+        val radiators =
+            radiators(
+                """
+                [{"deviceURL":"io://g/16456264#1","label":"Radiateur","uiClass":"HeatingSystem",
+                  "states":[{"name":"core:StatusState","value":"unavailable"},
+                            {"name":"core:OnOffState","value":"off"},
+                            {"name":"core:OperatingModeState","value":"standby"}]},
+                 {"deviceURL":"io://g/16456264#2","uiClass":"TemperatureSensor",
+                  "states":[{"name":"core:StatusState","value":"unavailable"},
+                            {"name":"core:TemperatureState","value":22.25}]},
+                 {"deviceURL":"io://g/378565#1","label":"Radiateur","uiClass":"HeatingSystem","available":false,
+                  "states":[{"name":"core:OnOffState","value":"on"}]},
+                 {"deviceURL":"io://g/999#1","label":"Radiateur","uiClass":"HeatingSystem","available":true,
+                  "states":[{"name":"core:StatusState","value":"available"},
+                            {"name":"core:OnOffState","value":"off"}]}]
+                """,
+            ).sortedBy { it.id }
+
+        assertEquals(
+            listOf(OperatingState.OFFLINE, OperatingState.OFFLINE, OperatingState.OFF),
+            radiators.map { it.operatingState },
+        )
+        assertNull(radiators.first().measuredTemperature)
+    }
 }

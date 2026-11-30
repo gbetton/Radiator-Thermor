@@ -32,6 +32,9 @@ enum class OperatingState {
     ON,
     OFF,
     UNKNOWN,
+
+    /** Overkiz cannot reach the radiator: its real state is unknown and it cannot take commands. */
+    OFFLINE,
 }
 
 /** Outcome of reading the radiators. */

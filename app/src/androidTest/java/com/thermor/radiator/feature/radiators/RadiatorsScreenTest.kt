@@ -173,6 +173,33 @@ class RadiatorsScreenTest {
     }
 
     @Test
+    fun offlineRadiatorSaysSoWithoutControlsOrTemperatures() {
+        show(
+            RadiatorsUiState(
+                isLoading = false,
+                radiators =
+                    listOf(
+                        salon.copy(
+                            room = "Entrée",
+                            operatingState = OperatingState.OFFLINE,
+                            measuredTemperature = null,
+                            setpoint = 19.5,
+                        ),
+                    ),
+            ),
+        )
+
+        composeRule.onNodeWithText("Entrée").assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.radiators_state_offline)).assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription(
+                text(R.string.radiators_power_description, "Entrée"),
+            ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_setpoint_increase)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.radiators_temperature_unknown)).assertDoesNotExist()
+    }
+
+    @Test
     fun emptyAccountSaysSo() {
         show(RadiatorsUiState(isLoading = false))
 

@@ -76,12 +76,15 @@ fun RadiatorCard(
                 }
                 PowerControl(radiator = radiator, isPending = commandState.isPending, onPowerChange = onPowerChange)
             }
-            Temperatures(
-                radiator = radiator,
-                commandState = commandState,
-                onSetpointStep = onSetpointStep,
-                modifier = Modifier.align(Alignment.End),
-            )
+            // An unreachable radiator has no up-to-date temperature to show.
+            if (radiator.operatingState != OperatingState.OFFLINE) {
+                Temperatures(
+                    radiator = radiator,
+                    commandState = commandState,
+                    onSetpointStep = onSetpointStep,
+                    modifier = Modifier.align(Alignment.End),
+                )
+            }
             commandState.error?.let { error ->
                 Text(
                     text = stringResource(error.messageRes()),
@@ -108,7 +111,7 @@ private fun PowerControl(
                 modifier = Modifier.size(PROGRESS_SIZE).semantics { contentDescription = pending },
                 strokeWidth = PROGRESS_STROKE_WIDTH,
             )
-        } else if (radiator.canSwitchPower) {
+        } else if (radiator.canSwitchPower && radiator.operatingState != OperatingState.OFFLINE) {
             val description = stringResource(R.string.radiators_power_description, radiator.title)
             Switch(
                 checked = radiator.operatingState == OperatingState.ON,
@@ -214,7 +217,7 @@ private fun formatTemperature(celsius: Double): String {
 private fun OperatingState.color() =
     when (this) {
         OperatingState.ON -> HeatingColor
-        OperatingState.OFF, OperatingState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
+        OperatingState.OFF, OperatingState.UNKNOWN, OperatingState.OFFLINE -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
 @StringRes
@@ -223,6 +226,7 @@ private fun OperatingState.labelRes(): Int =
         OperatingState.ON -> R.string.radiators_state_on
         OperatingState.OFF -> R.string.radiators_state_off
         OperatingState.UNKNOWN -> R.string.radiators_state_unknown
+        OperatingState.OFFLINE -> R.string.radiators_state_offline
     }
 
 @StringRes

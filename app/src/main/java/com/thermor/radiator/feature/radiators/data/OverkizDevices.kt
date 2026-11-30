@@ -14,6 +14,8 @@ data class OverkizDevice(
     val uiClass: String = "",
     /** Identifier of the place (room) the device is assigned to. */
     val placeOID: String? = null,
+    /** False when Overkiz cannot reach the device. */
+    val available: Boolean = true,
     val states: List<OverkizState> = emptyList(),
     val definition: OverkizDefinition = OverkizDefinition(),
 )
@@ -70,12 +72,18 @@ fun List<OverkizDevice>.toRadiators(home: OverkizPlace? = null): List<Radiator> 
             .toMap()
     return filter { it.uiClass == UI_CLASS_HEATING_SYSTEM }
         .map { device ->
+            val offline = device.isOffline()
             Radiator(
                 id = device.deviceURL,
                 name = device.label.ifBlank { device.deviceURL },
+                // The last temperature of an unreachable radiator can be weeks old, so it is not shown.
                 measuredTemperature =
-                    device.number(STATE_TEMPERATURE) ?: temperaturesByBaseUrl[baseUrl(device.deviceURL)],
-                operatingState = device.operatingState(),
+                    if (offline) {
+                        null
+                    } else {
+                        device.number(STATE_TEMPERATURE) ?: temperaturesByBaseUrl[baseUrl(device.deviceURL)]
+                    },
+                operatingState = if (offline) OperatingState.OFFLINE else device.operatingState(),
                 setpoint = device.number(STATE_TARGET_TEMPERATURE) ?: device.number(STATE_COMFORT_TEMPERATURE),
                 room = roomsById[device.placeOID]?.takeIf { it.isNotBlank() },
                 canSwitchPower = device.accepts(OverkizCommands.SET_OPERATING_MODE),
@@ -105,6 +113,9 @@ private fun OverkizDevice.operatingState(): OperatingState {
     }
 }
 
+/** Overkiz marks a device it cannot reach as not available, with the status state "unavailable". */
+private fun OverkizDevice.isOffline(): Boolean = !available || text(STATE_STATUS) == STATUS_UNAVAILABLE
+
 private fun baseUrl(deviceUrl: String): String = deviceUrl.substringBefore('#')
 
 private fun OverkizDevice.accepts(command: String): Boolean = definition.commands.any { it.commandName == command }
@@ -126,6 +137,8 @@ private const val STATE_ON_OFF = "core:OnOffState"
 private const val STATE_OPERATING_MODE = "core:OperatingModeState"
 private const val STATE_TARGET_HEATING_LEVEL = "io:TargetHeatingLevelState"
 private const val STATE_MAXIMUM_TARGET_TEMPERATURE = "core:MaximumTargetTemperatureState"
+private const val STATE_STATUS = "core:StatusState"
+private const val STATUS_UNAVAILABLE = "unavailable"
 
 /** Thermor radiators do not report a minimum setpoint; 7 °C is the lowest their own controls allow. */
 private const val MIN_SETPOINT = 7.0
