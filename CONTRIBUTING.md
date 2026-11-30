@@ -1,0 +1,112 @@
+# Contributing
+
+Every change starts from a GitHub issue and goes through a pull request. Nobody works directly on `main`.
+
+## Workflow
+
+1. Pick or create an issue that describes the change.
+2. Create a branch for it from an up-to-date `main` (see [Branches](#branches)).
+3. Make small, focused commits (see [Commits](#commits)).
+4. Run the local checks:
+   ```sh
+   ./gradlew spotlessApply
+   ./gradlew spotlessCheck detekt lintDebug testDebugUnitTest assembleDebug
+   ```
+   Also run `./gradlew connectedDebugAndroidTest` when you change UI or Android-specific code.
+5. Push the branch and open a pull request (see [Pull requests](#pull-requests)).
+6. Address review comments by rewriting the branch's commits (see [Review feedback](#review-feedback)), keep CI green,
+   and merge once reviewed.
+
+## Branches
+
+- **One branch per issue.** Create it from the current integration branch, `main`.
+- **Never commit directly to `main`.** `main` only changes through merged pull requests.
+- **Name:** `<type>/<issue-number>-<short-description>`, in lowercase kebab-case.
+  - `type` is one of `feature`, `fix`, `chore`, `docs`, `refactor`, `test`.
+  - Examples: `feature/2-cozytouch-login`, `fix/14-crash-on-empty-list`, `chore/1-project-setup`.
+- **Keep it short-lived.** Aim to merge within a few days. Split large issues into several pull requests.
+- **Keep it in sync.** Rebase on `main` regularly, and always before asking for review:
+  ```sh
+  git fetch origin
+  git rebase origin/main
+  ```
+- The remote branch is deleted automatically after it is merged; delete your local copy too.
+
+## Commits
+
+- **Small and focused:** one logical change per commit. If the message needs "and", consider splitting it.
+- **Functional:** each commit builds and passes the checks, so any commit can be checked out or reverted on its own.
+- **Linked:** every commit message references its issue number.
+
+Format:
+
+```
+<Short imperative summary, max 72 characters> (#<issue>)
+
+Optional body explaining what changed and why, wrapped at 72 characters.
+```
+
+Examples:
+
+```
+Add Cozytouch login form to landing page (#2)
+Store credentials in EncryptedSharedPreferences (#2)
+Fix setpoint shown while radiator is off (#3)
+```
+
+Do not commit generated files, build outputs, `local.properties`, keystores or secrets.
+
+## Pull requests
+
+- **Every change goes through a pull request**, targeting `main`.
+- **Link the issue:** put `Closes #<issue>` in the description (or `Refs #<issue>` when the PR only covers part of it).
+- **Keep it small and reviewable:** one concern per PR; ideally under about 400 changed lines, excluding generated files.
+- **Describe it clearly:** fill in the [pull request template](.github/pull_request_template.md) with what changed, why, and how to test it.
+- **Merge requirements:**
+  - all CI checks pass;
+  - a review of the whole change. The reviewer can be another contributor or **the author of the pull request**:
+    authors may review their own pull request, reading the diff on GitHub as a reviewer would and leaving comments
+    to address before merging;
+  - the branch is up to date with `main`;
+  - all review conversations are resolved.
+- **Merge with "Rebase and merge"**: every commit of the branch is replayed on top of `main`, so the history stays
+  linear and keeps each small, working step. Do not squash, and do not create merge commits.
+- **Stacked pull requests:** a pull request may target another pull request's branch when it depends on it. Rebase
+  merging gives the merged commits new hashes, so after the base pull request is merged, move the dependent branch
+  onto `main` and push it again:
+  ```sh
+  git fetch origin
+  git rebase --onto origin/main <old-base-branch-tip> <dependent-branch>
+  git push --force-with-lease
+  ```
+  Then check that the pull request targets `main`.
+
+### Review feedback
+
+Review changes are folded into the commits they belong to. **Do not add "fix review" commits**, so that each commit
+stays a complete, working step once the branch is merged.
+
+1. Change the code, then attach the change to the commit that introduced it:
+   ```sh
+   git commit --fixup=<commit-sha>
+   git rebase -i --autosquash origin/main
+   ```
+   To change a commit's message or content in place, mark it `edit` during an interactive rebase instead.
+2. Run the local checks on the rewritten branch.
+3. Push with `git push --force-with-lease`. Never use a plain `--force`: `--force-with-lease` refuses to overwrite
+   commits someone else pushed in the meantime.
+4. Reply to each review comment with what changed. Reviewers can use GitHub's "Compare" link on the force-push event
+   to see the difference.
+
+### Recommended repository settings
+
+A repository admin should protect `main` in *Settings → Branches* (or with a ruleset):
+
+- Require a pull request before merging, with **0 required approvals**: GitHub does not let authors approve their own
+  pull request, and the author may be the reviewer.
+- Require the `CI` status checks to pass, and the branch to be up to date.
+- Require conversation resolution before merging.
+- Block force pushes and deletions.
+- In *Settings → General → Pull Requests*: allow rebase merging only (disable merge commits and squash merging),
+  and automatically delete head branches after merge.
+- Require linear history.
