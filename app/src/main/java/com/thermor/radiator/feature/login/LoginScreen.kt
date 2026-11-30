@@ -99,7 +99,6 @@ private fun LoginForm(
     actions: LoginActions,
 ) {
     Text(text = stringResource(R.string.login_title), style = MaterialTheme.typography.headlineMedium)
-    Text(text = stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium)
     CredentialFields(state = state, actions = actions)
     Row(
         modifier =
