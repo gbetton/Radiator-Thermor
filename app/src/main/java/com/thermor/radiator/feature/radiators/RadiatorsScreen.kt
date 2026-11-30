@@ -129,7 +129,7 @@ private fun RadiatorList(
                 .eachCount()
                 .filterValues { it > 1 }
                 .keys
-        items(state.radiators, key = { it.id }) { radiator ->
+        items(state.radiators.inDisplayOrder(), key = { it.id }) { radiator ->
             RadiatorCard(
                 radiator = radiator,
                 showDeviceName = radiator.room in sharedRooms,
