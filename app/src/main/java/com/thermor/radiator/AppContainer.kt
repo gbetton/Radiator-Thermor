@@ -1,0 +1,30 @@
+package com.thermor.radiator
+
+import android.content.Context
+import com.thermor.radiator.core.network.InMemoryCookieJar
+import com.thermor.radiator.core.security.KeystoreStringCipher
+import com.thermor.radiator.feature.login.data.CredentialStore
+import com.thermor.radiator.feature.login.data.EncryptedCredentialStore
+import com.thermor.radiator.feature.login.data.LoginRepository
+import com.thermor.radiator.feature.login.data.OverkizLoginRepository
+import okhttp3.OkHttpClient
+
+/** Creates the app's long-lived dependencies (manual dependency injection). */
+class AppContainer(
+    private val context: Context,
+) {
+    /** Shared by every Overkiz call so they all use the session opened at login. */
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder().cookieJar(InMemoryCookieJar()).build()
+    }
+
+    val loginRepository: LoginRepository by lazy { OverkizLoginRepository(httpClient) }
+
+    val credentialStore: CredentialStore by lazy {
+        EncryptedCredentialStore(
+            preferences =
+                context.getSharedPreferences(EncryptedCredentialStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+            cipher = KeystoreStringCipher(EncryptedCredentialStore.KEY_ALIAS),
+        )
+    }
+}

@@ -15,8 +15,8 @@ class MainActivityTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun homeScreenIsDisplayed() {
-        val title = composeRule.activity.getString(R.string.greeting)
+    fun loginPageIsDisplayedOnLaunch() {
+        val title = composeRule.activity.getString(R.string.login_title)
         composeRule.onNodeWithText(title).assertIsDisplayed()
     }
 }

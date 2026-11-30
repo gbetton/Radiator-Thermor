@@ -1,0 +1,144 @@
+package com.thermor.radiator.feature.login
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.thermor.radiator.RadiatorApplication
+import com.thermor.radiator.feature.login.data.CredentialStore
+import com.thermor.radiator.feature.login.data.Credentials
+import com.thermor.radiator.feature.login.data.LoginError
+import com.thermor.radiator.feature.login.data.LoginRepository
+import com.thermor.radiator.feature.login.data.LoginResult
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What the landing page shows. */
+data class LoginUiState(
+    val username: String = "",
+    val password: String = "",
+    val rememberCredentials: Boolean = false,
+    val hasSavedCredentials: Boolean = false,
+    val isLoading: Boolean = false,
+    val usernameMissing: Boolean = false,
+    val passwordMissing: Boolean = false,
+    val error: LoginError? = null,
+    /** Username of the signed-in account, or null while signed out. */
+    val signedInAs: String? = null,
+)
+
+/**
+ * Signs the user in with their Cozytouch account and manages the saved credentials: they are
+ * saved only after a successful login with "remember me" checked, and deleted when the user signs
+ * in without it or asks to delete them.
+ */
+class LoginViewModel(
+    private val loginRepository: LoginRepository,
+    private val credentialStore: CredentialStore,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(LoginUiState())
+    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val saved = withContext(ioDispatcher) { credentialStore.load() } ?: return@launch
+            _uiState.update { state ->
+                // Do not overwrite what the user started typing while the credentials were loading.
+                if (state.username.isNotEmpty() || state.password.isNotEmpty()) {
+                    state.copy(hasSavedCredentials = true)
+                } else {
+                    state.copy(
+                        username = saved.username,
+                        password = saved.password,
+                        rememberCredentials = true,
+                        hasSavedCredentials = true,
+                    )
+                }
+            }
+        }
+    }
+
+    fun onUsernameChange(username: String) {
+        _uiState.update { it.copy(username = username, usernameMissing = false, error = null) }
+    }
+
+    fun onPasswordChange(password: String) {
+        _uiState.update { it.copy(password = password, passwordMissing = false, error = null) }
+    }
+
+    fun onRememberCredentialsChange(remember: Boolean) {
+        _uiState.update { it.copy(rememberCredentials = remember) }
+    }
+
+    fun signIn() {
+        val state = _uiState.value
+        if (state.isLoading) return
+        val credentials = Credentials(username = state.username.trim(), password = state.password)
+        val usernameMissing = credentials.username.isEmpty()
+        val passwordMissing = credentials.password.isEmpty()
+        if (usernameMissing || passwordMissing) {
+            _uiState.update { it.copy(usernameMissing = usernameMissing, passwordMissing = passwordMissing) }
+            return
+        }
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
+            when (val result = loginRepository.login(credentials)) {
+                LoginResult.Success -> onSignedIn(credentials, state.rememberCredentials)
+                is LoginResult.Failure -> _uiState.update { it.copy(isLoading = false, error = result.error) }
+            }
+        }
+    }
+
+    fun deleteSavedCredentials() {
+        viewModelScope.launch {
+            withContext(ioDispatcher) { credentialStore.clear() }
+            _uiState.update {
+                it.copy(username = "", password = "", rememberCredentials = false, hasSavedCredentials = false)
+            }
+        }
+    }
+
+    fun signOut() {
+        _uiState.update { state ->
+            state.copy(
+                signedInAs = null,
+                password = if (state.hasSavedCredentials) state.password else "",
+            )
+        }
+    }
+
+    private suspend fun onSignedIn(
+        credentials: Credentials,
+        remember: Boolean,
+    ) {
+        withContext(ioDispatcher) {
+            if (remember) credentialStore.save(credentials) else credentialStore.clear()
+        }
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                signedInAs = credentials.username,
+                hasSavedCredentials = remember,
+                password = if (remember) credentials.password else "",
+            )
+        }
+    }
+
+    companion object {
+        val Factory =
+            viewModelFactory {
+                initializer {
+                    val container = (checkNotNull(this[APPLICATION_KEY]) as RadiatorApplication).container
+                    LoginViewModel(container.loginRepository, container.credentialStore)
+                }
+            }
+    }
+}
