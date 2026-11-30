@@ -31,6 +31,15 @@ follow them on every change. The essentials:
    commit) once CI passes and it has been reviewed, possibly by its author. After a base pull request is merged,
    move stacked branches onto `origin/main` with `git rebase --onto` and force-push them with lease.
 
+## User interface choices
+
+When the user chooses between user interface options (icon, colors, layout, wording, images, and so on), record
+the decision in the description of the related GitHub issue, in a dedicated `## User interface choices` section:
+read the current description live (`gh issue view <n> --json body`), add the section or extend it, then save it
+with `gh issue edit <n> --body-file <file>`. Do not post the decision as a comment. For each choice, say which
+option was chosen and describe it, list the rejected alternatives, and link the proposals. The issue then keeps
+the reason for the design, even after review threads are resolved.
+
 ## Outdated versions
 
 When a build, CI run or tool reports an outdated version (Gradle, Android Gradle Plugin, Kotlin, GitHub
