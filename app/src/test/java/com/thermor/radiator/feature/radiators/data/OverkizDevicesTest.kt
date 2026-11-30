@@ -137,4 +137,26 @@ class OverkizDevicesTest {
         assertEquals(listOf("Chambre", null, "Salon"), radiators.map { it.room })
         assertEquals(listOf("Radiateur 2", "Radiateur 3", "Radiateur 1"), radiators.map { it.name })
     }
+
+    @Test
+    fun `controls follow the commands the radiator accepts`() {
+        val radiators =
+            radiators(
+                """
+                [{"deviceURL":"io://g/1#1","label":"Thermor","uiClass":"HeatingSystem",
+                  "states":[{"name":"core:MaximumTargetTemperatureState","value":28.0}],
+                  "definition":{"commands":[{"commandName":"setOperatingMode","nparams":1},
+                                            {"commandName":"setTargetTemperature","nparams":1},
+                                            {"commandName":"off","nparams":0}]}},
+                 {"deviceURL":"io://g/2#1","label":"Pilot wire","uiClass":"HeatingSystem",
+                  "definition":{"commands":[{"commandName":"setHeatingLevel","nparams":1}]}}]
+                """,
+            )
+
+        val (thermor, pilotWire) = radiators.sortedBy { it.id }
+        assertEquals(true, thermor.canSwitchPower)
+        assertEquals(7.0..28.0, thermor.setpointRange)
+        assertEquals(false, pilotWire.canSwitchPower)
+        assertNull(pilotWire.setpointRange)
+    }
 }

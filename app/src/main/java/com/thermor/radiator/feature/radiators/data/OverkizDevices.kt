@@ -15,6 +15,18 @@ data class OverkizDevice(
     /** Identifier of the place (room) the device is assigned to. */
     val placeOID: String? = null,
     val states: List<OverkizState> = emptyList(),
+    val definition: OverkizDefinition = OverkizDefinition(),
+)
+
+/** What a device type supports. Only the commands are kept. */
+@Serializable
+data class OverkizDefinition(
+    val commands: List<OverkizCommandDefinition> = emptyList(),
+)
+
+@Serializable
+data class OverkizCommandDefinition(
+    val commandName: String,
 )
 
 /**
@@ -66,6 +78,13 @@ fun List<OverkizDevice>.toRadiators(home: OverkizPlace? = null): List<Radiator> 
                 operatingState = device.operatingState(),
                 setpoint = device.number(STATE_TARGET_TEMPERATURE) ?: device.number(STATE_COMFORT_TEMPERATURE),
                 room = roomsById[device.placeOID]?.takeIf { it.isNotBlank() },
+                canSwitchPower = device.accepts(OverkizCommands.SET_OPERATING_MODE),
+                setpointRange =
+                    if (device.accepts(OverkizCommands.SET_TARGET_TEMPERATURE)) {
+                        MIN_SETPOINT..(device.number(STATE_MAXIMUM_TARGET_TEMPERATURE) ?: DEFAULT_MAX_SETPOINT)
+                    } else {
+                        null
+                    },
             )
         }.sortedWith(compareBy({ it.title.lowercase() }, { it.name.lowercase() }))
 }
@@ -88,6 +107,8 @@ private fun OverkizDevice.operatingState(): OperatingState {
 
 private fun baseUrl(deviceUrl: String): String = deviceUrl.substringBefore('#')
 
+private fun OverkizDevice.accepts(command: String): Boolean = definition.commands.any { it.commandName == command }
+
 private fun OverkizDevice.primitive(name: String): JsonPrimitive? =
     states.firstOrNull { it.name == name }?.value as? JsonPrimitive
 
@@ -104,5 +125,12 @@ private const val STATE_COMFORT_TEMPERATURE = "core:ComfortRoomTemperatureState"
 private const val STATE_ON_OFF = "core:OnOffState"
 private const val STATE_OPERATING_MODE = "core:OperatingModeState"
 private const val STATE_TARGET_HEATING_LEVEL = "io:TargetHeatingLevelState"
+private const val STATE_MAXIMUM_TARGET_TEMPERATURE = "core:MaximumTargetTemperatureState"
+
+/** Thermor radiators do not report a minimum setpoint; 7 °C is the lowest their own controls allow. */
+private const val MIN_SETPOINT = 7.0
+
+/** Used when a radiator does not report its maximum setpoint. */
+private const val DEFAULT_MAX_SETPOINT = 28.0
 
 private val OFF_MODES = setOf("off", "standby")

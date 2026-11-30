@@ -7,7 +7,9 @@ import com.thermor.radiator.feature.login.data.CredentialStore
 import com.thermor.radiator.feature.login.data.EncryptedCredentialStore
 import com.thermor.radiator.feature.login.data.LoginRepository
 import com.thermor.radiator.feature.login.data.OverkizLoginRepository
+import com.thermor.radiator.feature.radiators.data.OverkizRadiatorController
 import com.thermor.radiator.feature.radiators.data.OverkizRadiatorRepository
+import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import okhttp3.OkHttpClient
 
@@ -23,6 +25,8 @@ class AppContainer(
     val loginRepository: LoginRepository by lazy { OverkizLoginRepository(httpClient) }
 
     val radiatorRepository: RadiatorRepository by lazy { OverkizRadiatorRepository(httpClient) }
+
+    val radiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
 
     val credentialStore: CredentialStore by lazy {
         EncryptedCredentialStore(
