@@ -1,0 +1,22 @@
+# Overrides on top of detekt's default configuration (buildUponDefaultConfig = true).
+# Keep this file small: only deviate from defaults with a reason.
+
+naming:
+  FunctionNaming:
+    # Composable functions are PascalCase by convention.
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    # Compose UI code uses literal dp/sp values; previews hold sample data.
+    ignoreAnnotated: ['Composable', 'Preview']
+    excludes: ['**/test/**', '**/androidTest/**']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+  MaxLineLength:
+    maxLineLength: 120
+
+complexity:
+  LongParameterList:
+    # Composables commonly take many optional parameters.
+    ignoreAnnotated: ['Composable']
