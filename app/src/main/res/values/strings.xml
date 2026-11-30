@@ -1,4 +1,19 @@
 <resources>
     <string name="app_name">Radiateur</string>
-    <string name="greeting">@string/app_name</string>
+
+    <string name="login_title">Sign in to Cozytouch</string>
+    <string name="login_subtitle">Use the email address and password of your Cozytouch app account.</string>
+    <string name="login_username">Email address</string>
+    <string name="login_password">Password</string>
+    <string name="login_remember">Remember my credentials</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_delete_saved">Delete saved credentials</string>
+    <string name="login_username_missing">Enter your email address.</string>
+    <string name="login_password_missing">Enter your password.</string>
+    <string name="login_error_invalid_credentials">Incorrect email address or password.</string>
+    <string name="login_error_network">Cannot reach Server. Check your internet connection, then try again.</string>
+    <string name="login_error_too_many_requests">Too many sign-in attempts. Wait a few minutes before trying again.</string>
+    <string name="login_error_service_unavailable">Server is unavailable or under maintenance. Try again later.</string>
+    <string name="login_signed_in">Signed in as %1$s</string>
+    <string name="login_sign_out">Sign out</string>
 </resources>
