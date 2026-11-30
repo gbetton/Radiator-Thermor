@@ -1,5 +1,6 @@
 package com.thermor.radiator.feature.login.data
 
+import com.thermor.radiator.core.network.OVERKIZ_API_URL
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -169,7 +170,6 @@ class OverkizLoginRepository(
 
     companion object {
         const val ATLANTIC_API_URL = "https://apis.groupe-atlantic.com/"
-        const val OVERKIZ_API_URL = "https://ha110-1.overkiz.com/enduser-mobile-web/enduserAPI/"
 
         /**
          * OAuth client credentials of the Cozytouch app, already Base64-encoded. They identify the app,
