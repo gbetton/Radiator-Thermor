@@ -1,8 +1,10 @@
 package com.thermor.radiator
 
+import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -15,5 +17,14 @@ class AppIdentityTest {
     fun applicationLabelIsRadiateur() {
         val label = context.applicationInfo.loadLabel(context.packageManager)
         assertEquals("Radiateur", label.toString())
+    }
+
+    @Test
+    fun launcherIconIsTheAdaptiveIcon() {
+        // Devices configured for round icons report roundIcon as the application icon.
+        val launcherIcons = setOf(R.mipmap.ic_launcher, R.mipmap.ic_launcher_round)
+        assertTrue(context.applicationInfo.icon in launcherIcons)
+        val icon = context.packageManager.getApplicationIcon(context.packageName)
+        assertTrue(icon is AdaptiveIconDrawable)
     }
 }
