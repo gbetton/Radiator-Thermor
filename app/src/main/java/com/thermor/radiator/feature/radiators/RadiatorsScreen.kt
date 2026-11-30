@@ -1,0 +1,208 @@
+package com.thermor.radiator.feature.radiators
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.thermor.radiator.R
+import com.thermor.radiator.feature.radiators.data.OperatingState
+import com.thermor.radiator.feature.radiators.data.Radiator
+import com.thermor.radiator.feature.radiators.data.RadiatorsError
+import com.thermor.radiator.ui.theme.RadiatorTheme
+
+/** Radiator list: connects [RadiatorsScreen] to its [RadiatorsViewModel] and refreshes it while visible. */
+@Composable
+fun RadiatorsRoute(
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: RadiatorsViewModel = viewModel(factory = RadiatorsViewModel.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepRefreshed() }
+    }
+    RadiatorsScreen(
+        state = state,
+        actions = RadiatorsActions(onRefresh = viewModel::refresh, onSignOut = onSignOut),
+        modifier = modifier,
+    )
+}
+
+/** User actions on the radiator list. */
+data class RadiatorsActions(
+    val onRefresh: () -> Unit = {},
+    val onSignOut: () -> Unit = {},
+)
+
+@OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is still experimental in Material 3.
+@Composable
+fun RadiatorsScreen(
+    state: RadiatorsUiState,
+    actions: RadiatorsActions,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.radiators_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = actions.onSignOut) { Text(text = stringResource(R.string.radiators_sign_out)) }
+        }
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = actions.onRefresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            when {
+                state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                state.radiators.isEmpty() -> EmptyOrError(state = state, actions = actions)
+                else -> RadiatorList(state = state, actions = actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RadiatorList(
+    state: RadiatorsUiState,
+    actions: RadiatorsActions,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        state.error?.let { error ->
+            item { ErrorMessage(error = error, actions = actions) }
+        }
+        val sharedRooms =
+            state.radiators
+                .mapNotNull { it.room }
+                .groupingBy { it }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+        items(state.radiators, key = { it.id }) { radiator ->
+            RadiatorCard(radiator = radiator, showDeviceName = radiator.room in sharedRooms)
+        }
+    }
+}
+
+/** Shown when there is no radiator to list: the error if loading failed, otherwise an empty account. */
+@Composable
+private fun EmptyOrError(
+    state: RadiatorsUiState,
+    actions: RadiatorsActions,
+) {
+    // Scrollable, so pull to refresh also works when there is nothing to list.
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        item {
+            val error = state.error
+            if (error != null) {
+                ErrorMessage(error = error, actions = actions)
+            } else {
+                Text(
+                    text = stringResource(R.string.radiators_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorMessage(
+    error: RadiatorsError,
+    actions: RadiatorsActions,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(error.messageRes()),
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (error == RadiatorsError.SESSION_EXPIRED) {
+            Button(onClick = actions.onSignOut) { Text(text = stringResource(R.string.radiators_sign_in_again)) }
+        } else {
+            Button(onClick = actions.onRefresh) { Text(text = stringResource(R.string.radiators_retry)) }
+        }
+    }
+}
+
+@StringRes
+private fun RadiatorsError.messageRes(): Int =
+    when (this) {
+        RadiatorsError.NETWORK -> R.string.radiators_error_network
+        RadiatorsError.SESSION_EXPIRED -> R.string.radiators_error_session_expired
+        RadiatorsError.SERVICE_UNAVAILABLE -> R.string.radiators_error_service_unavailable
+    }
+
+@Preview
+@Composable
+private fun RadiatorsScreenPreview() {
+    RadiatorTheme {
+        Box {
+            RadiatorsScreen(
+                state =
+                    RadiatorsUiState(
+                        isLoading = false,
+                        radiators =
+                            listOf(
+                                Radiator("io://g/1#1", "Radiateur 1", 19.5, OperatingState.OFF, 19.0, room = "Bureau"),
+                                Radiator("io://g/2#1", "Radiateur 2", 20.25, OperatingState.ON, 21.0, room = "Salon"),
+                                Radiator("io://g/3#1", "Radiateur 3", 20.5, OperatingState.ON, 21.0, room = "Salon"),
+                            ),
+                    ),
+                actions = RadiatorsActions(),
+            )
+        }
+    }
+}
