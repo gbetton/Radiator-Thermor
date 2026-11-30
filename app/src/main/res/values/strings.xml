@@ -2,7 +2,6 @@
     <string name="app_name">Radiateur</string>
 
     <string name="login_title">Sign in to Cozytouch</string>
-    <string name="login_subtitle">Use the email address and password of your Cozytouch app account.</string>
     <string name="login_username">Email address</string>
     <string name="login_password">Password</string>
     <string name="login_remember">Remember my credentials</string>
