@@ -14,8 +14,10 @@ import com.thermor.radiator.feature.login.data.Credentials
 import com.thermor.radiator.feature.login.data.LoginRepository
 import com.thermor.radiator.feature.login.data.LoginResult
 import com.thermor.radiator.feature.radiators.RadiatorsViewModel
+import com.thermor.radiator.feature.radiators.data.CommandResult
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
+import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
 import com.thermor.radiator.ui.theme.RadiatorTheme
@@ -34,7 +36,7 @@ class RadiatorAppTest {
     @Test
     fun signingInShowsTheRadiatorsAndSigningOutReturnsToLogin() {
         val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore())
-        val radiatorsViewModel = RadiatorsViewModel(OneRadiatorRepository())
+        val radiatorsViewModel = RadiatorsViewModel(OneRadiatorRepository(), NoOpController())
         composeRule.setContent {
             RadiatorTheme {
                 RadiatorApp(loginViewModel = loginViewModel, radiatorsViewModel = { radiatorsViewModel })
@@ -68,5 +70,17 @@ class RadiatorAppTest {
     private class OneRadiatorRepository : RadiatorRepository {
         override suspend fun radiators() =
             RadiatorsResult.Success(listOf(Radiator("io://g/1#1", "Salon", 20.0, OperatingState.ON, 21.0)))
+    }
+
+    private class NoOpController : RadiatorController {
+        override suspend fun setPower(
+            radiatorId: String,
+            on: Boolean,
+        ) = CommandResult.Success
+
+        override suspend fun setSetpoint(
+            radiatorId: String,
+            celsius: Double,
+        ) = CommandResult.Success
     }
 }
