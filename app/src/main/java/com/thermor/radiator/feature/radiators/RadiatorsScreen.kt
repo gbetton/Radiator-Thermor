@@ -55,7 +55,13 @@ fun RadiatorsRoute(
     }
     RadiatorsScreen(
         state = state,
-        actions = RadiatorsActions(onRefresh = viewModel::refresh, onSignOut = onSignOut),
+        actions =
+            RadiatorsActions(
+                onRefresh = viewModel::refresh,
+                onSignOut = onSignOut,
+                onPowerChange = viewModel::setPower,
+                onSetpointStep = viewModel::changeSetpoint,
+            ),
         modifier = modifier,
     )
 }
@@ -64,6 +70,10 @@ fun RadiatorsRoute(
 data class RadiatorsActions(
     val onRefresh: () -> Unit = {},
     val onSignOut: () -> Unit = {},
+    /** Turns the radiator with the given id on (true) or off (false). */
+    val onPowerChange: (String, Boolean) -> Unit = { _, _ -> },
+    /** Moves the setpoint of the radiator with the given id by a number of 0.5 °C steps. */
+    val onSetpointStep: (String, Int) -> Unit = { _, _ -> },
 )
 
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is still experimental in Material 3.
@@ -120,7 +130,18 @@ private fun RadiatorList(
                 .filterValues { it > 1 }
                 .keys
         items(state.radiators, key = { it.id }) { radiator ->
-            RadiatorCard(radiator = radiator, showDeviceName = radiator.room in sharedRooms)
+            RadiatorCard(
+                radiator = radiator,
+                showDeviceName = radiator.room in sharedRooms,
+                commandState =
+                    RadiatorCommandState(
+                        isPending = radiator.id in state.pendingCommands,
+                        draftSetpoint = state.draftSetpoints[radiator.id],
+                        error = state.commandErrors[radiator.id],
+                    ),
+                onPowerChange = { on -> actions.onPowerChange(radiator.id, on) },
+                onSetpointStep = { steps -> actions.onSetpointStep(radiator.id, steps) },
+            )
         }
     }
 }

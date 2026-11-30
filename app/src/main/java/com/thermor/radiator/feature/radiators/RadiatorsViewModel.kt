@@ -43,6 +43,16 @@ data class RadiatorsUiState(
     val commandErrors: Map<String, CommandError> = emptyMap(),
 )
 
+/** What a radiator card shows about the commands sent to its radiator. */
+data class RadiatorCommandState(
+    /** A command was sent and is not confirmed yet. */
+    val isPending: Boolean = false,
+    /** Setpoint chosen with − and +, not confirmed yet. */
+    val draftSetpoint: Double? = null,
+    /** Why the last command failed. */
+    val error: CommandError? = null,
+)
+
 /**
  * Loads the radiators, keeps them up to date while the list is visible, and sends the user's commands.
  * A command changes the displayed state only once the radiator confirms it.
