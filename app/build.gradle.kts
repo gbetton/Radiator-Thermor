@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -18,7 +17,14 @@ val releaseKeystoreFile = providers.environmentVariable("RELEASE_KEYSTORE_FILE")
 
 android {
     namespace = "com.thermor.radiator"
-    compileSdk = 36
+    // Recent AndroidX libraries require compiling against API 37.2. This only makes newer APIs
+    // available at compile time; runtime behavior is still set by targetSdk.
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
 
     defaultConfig {
         applicationId = "com.thermor.radiator"
@@ -71,8 +77,6 @@ android {
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
         // The launcher icon is delivered by issue #7.
         disable += "MissingApplicationIcon"
-        htmlReport = true
-        sarifReport = true
     }
 
     testOptions {
