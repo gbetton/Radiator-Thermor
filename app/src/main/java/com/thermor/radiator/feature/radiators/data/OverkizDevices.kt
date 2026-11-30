@@ -1,0 +1,108 @@
+package com.thermor.radiator.feature.radiators.data
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+
+/** A device as returned by the Overkiz `setup/devices` endpoint. Only the fields the app uses are kept. */
+@Serializable
+data class OverkizDevice(
+    val deviceURL: String,
+    val label: String = "",
+    val uiClass: String = "",
+    /** Identifier of the place (room) the device is assigned to. */
+    val placeOID: String? = null,
+    val states: List<OverkizState> = emptyList(),
+)
+
+/**
+ * A place as returned by the Overkiz `setup/places` endpoint: the home is the root place, and its
+ * sub-places are the rooms (possibly grouped, for example by floor).
+ */
+@Serializable
+data class OverkizPlace(
+    val oid: String,
+    val label: String = "",
+    val subPlaces: List<OverkizPlace> = emptyList(),
+)
+
+/** A device state. Its value can be a number, a string or a structure, depending on the state. */
+@Serializable
+data class OverkizState(
+    val name: String,
+    val value: JsonElement? = null,
+)
+
+/**
+ * Turns the Overkiz devices of an account into radiators, sorted by room, then by name.
+ *
+ * Thermor and Atlantic radiators are `HeatingSystem` devices. Many of them report the measured
+ * temperature through a separate sensor device that shares the radiator's base URL
+ * (`io://<gateway>/<id>#1` for the radiator, `io://<gateway>/<id>#2` for its sensor).
+ *
+ * [home] is the root place: a radiator assigned to one of its sub-places gets that room's name.
+ * A radiator assigned to the home itself, or read without [home], has no room.
+ */
+fun List<OverkizDevice>.toRadiators(home: OverkizPlace? = null): List<Radiator> {
+    val roomsById =
+        home
+            ?.subPlaces
+            .orEmpty()
+            .flatMap { it.withSubPlaces() }
+            .associate { it.oid to it.label }
+    val temperaturesByBaseUrl =
+        filter { it.uiClass == UI_CLASS_TEMPERATURE_SENSOR }
+            .mapNotNull { sensor -> sensor.number(STATE_TEMPERATURE)?.let { baseUrl(sensor.deviceURL) to it } }
+            .toMap()
+    return filter { it.uiClass == UI_CLASS_HEATING_SYSTEM }
+        .map { device ->
+            Radiator(
+                id = device.deviceURL,
+                name = device.label.ifBlank { device.deviceURL },
+                measuredTemperature =
+                    device.number(STATE_TEMPERATURE) ?: temperaturesByBaseUrl[baseUrl(device.deviceURL)],
+                operatingState = device.operatingState(),
+                setpoint = device.number(STATE_TARGET_TEMPERATURE) ?: device.number(STATE_COMFORT_TEMPERATURE),
+                room = roomsById[device.placeOID]?.takeIf { it.isNotBlank() },
+            )
+        }.sortedWith(compareBy({ it.title.lowercase() }, { it.name.lowercase() }))
+}
+
+private fun OverkizPlace.withSubPlaces(): List<OverkizPlace> = listOf(this) + subPlaces.flatMap { it.withSubPlaces() }
+
+/**
+ * Radiators do not all report the same states, so the first one available decides:
+ * the on/off state, then the operating mode, then the target heating level.
+ */
+private fun OverkizDevice.operatingState(): OperatingState {
+    val onOff = text(STATE_ON_OFF)
+    val mode = text(STATE_OPERATING_MODE) ?: text(STATE_TARGET_HEATING_LEVEL)
+    return when {
+        onOff != null -> if (onOff == "on") OperatingState.ON else OperatingState.OFF
+        mode != null -> if (mode in OFF_MODES) OperatingState.OFF else OperatingState.ON
+        else -> OperatingState.UNKNOWN
+    }
+}
+
+private fun baseUrl(deviceUrl: String): String = deviceUrl.substringBefore('#')
+
+private fun OverkizDevice.primitive(name: String): JsonPrimitive? =
+    states.firstOrNull { it.name == name }?.value as? JsonPrimitive
+
+private fun OverkizDevice.number(name: String): Double? = primitive(name)?.doubleOrNull
+
+private fun OverkizDevice.text(name: String): String? = primitive(name)?.contentOrNull?.lowercase()
+
+private const val UI_CLASS_HEATING_SYSTEM = "HeatingSystem"
+private const val UI_CLASS_TEMPERATURE_SENSOR = "TemperatureSensor"
+
+private const val STATE_TEMPERATURE = "core:TemperatureState"
+private const val STATE_TARGET_TEMPERATURE = "core:TargetTemperatureState"
+private const val STATE_COMFORT_TEMPERATURE = "core:ComfortRoomTemperatureState"
+private const val STATE_ON_OFF = "core:OnOffState"
+private const val STATE_OPERATING_MODE = "core:OperatingModeState"
+private const val STATE_TARGET_HEATING_LEVEL = "io:TargetHeatingLevelState"
+
+private val OFF_MODES = setOf("off", "standby")
