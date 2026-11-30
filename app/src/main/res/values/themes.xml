@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.RadiatorThermor" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Dark, like the Compose theme, so the window does not flash light before the first frame. -->
+    <style name="Theme.RadiatorThermor" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0E0807</item>
+    </style>
 </resources>
