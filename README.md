@@ -7,11 +7,11 @@ Android app for controlling Thermor radiators through the Overkiz platform with 
 | Tool | Version |
 | --- | --- |
 | JDK | 17 (Temurin recommended) |
-| Android Studio | Narwhal (2025.1) or newer |
-| Android SDK | Platform 36, Build-Tools 35+ |
+| Android Studio | Rabbit 2 (2026.2.2) or newer, required by Android Gradle Plugin 9.5 |
+| Android SDK | Platform 37.2, Build-Tools 36.0.0 (Gradle installs missing packages once their licenses are accepted) |
 | Gradle | Provided by the wrapper (`./gradlew`), do not install it separately |
 
-The app targets API 36 and supports devices from API 26 (Android 8.0).
+The app compiles against API 37.2, targets API 36 (Android 16) and supports devices from API 26 (Android 8.0).
 
 ## Setup
 
