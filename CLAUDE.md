@@ -17,13 +17,17 @@ follow them on every change. The essentials:
    ./gradlew spotlessCheck detekt lintDebug testDebugUnitTest assembleDebug
    ```
    Also run `./gradlew connectedDebugAndroidTest` (emulator) for UI or Android-specific changes.
-5. Rebase on `origin/main` before pushing, then open a pull request with `gh pr create` that fills in
+5. Before opening a pull request that changes the app, have the user test it: start the emulator (or reuse the
+   running one), install the build with `./gradlew installDebug`, launch the app, then ask the user to test the
+   change and say what to check. Open the pull request only once the user confirms it works; if they report a
+   problem, fix it in the relevant commit and ask again.
+6. Rebase on `origin/main` before pushing, then open a pull request with `gh pr create` that fills in
    `.github/pull_request_template.md`: `Closes #<n>`, what changed, and how to test it.
-6. Review comments (read them with `gh api`, including pending reviews): never add new commits for them.
+7. Review comments (read them with `gh api`, including pending reviews): never add new commits for them.
    Fold each change into the commit it belongs to (`git commit --fixup=<sha>` + `git rebase -i --autosquash
    origin/main`, or `edit` in an interactive rebase), rerun the checks on every rewritten commit, then
    `git push --force-with-lease`.
-7. Never merge a pull request yourself: the user merges it with "Rebase and merge" (never squash or merge
+8. Never merge a pull request yourself: the user merges it with "Rebase and merge" (never squash or merge
    commit) once CI passes and it has been reviewed, possibly by its author. After a base pull request is merged,
    move stacked branches onto `origin/main` with `git rebase --onto` and force-push them with lease.
 
