@@ -15,6 +15,9 @@ These are the defaults for this project. Change them through a pull request that
 | Modules | A single `:app` module | Enough for an app of this size; split into modules only when build time or boundaries require it |
 | Formatting | ktlint (official style) through Spotless | Formatting is automatic and never discussed in review |
 | Static analysis | detekt (default rules + `config/detekt/detekt.yml`) and Android Lint (warnings as errors) | Catches code smells and Android-specific issues early |
+| Networking | OkHttp with kotlinx.serialization; coroutines for asynchronous work | Small, well-known libraries; MockWebServer tests the HTTP flows on the JVM |
+| Dependency injection | Manual: `AppContainer`, held by `RadiatorApplication`, and `ViewModel` factories | Enough for a single-module app; no framework or code generation to maintain |
+| Secret storage | Values encrypted with an AES-GCM key from the Android Keystore (`KeystoreStringCipher`) | AndroidX `EncryptedSharedPreferences` is deprecated; the key never leaves the Keystore |
 | Tests | JUnit 4 for unit tests; AndroidX Test + Compose UI Test for instrumented tests | The default, well-supported Android test stack |
 
 ## Code style
