@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Radiator Thermor</string>
-    <string name="greeting">Radiator Thermor</string>
+    <string name="app_name">Radiateur</string>
+    <string name="greeting">@string/app_name</string>
 </resources>
