@@ -10,7 +10,8 @@ style:
   MagicNumber:
     # Compose UI code uses literal dp/sp values; previews hold sample data.
     ignoreAnnotated: ['Composable', 'Preview']
-    excludes: ['**/test/**', '**/androidTest/**']
+    # Color.kt names every color of the theme; the hex literals are the definitions themselves.
+    excludes: ['**/test/**', '**/androidTest/**', '**/ui/theme/Color.kt']
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
   MaxLineLength:
