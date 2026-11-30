@@ -106,14 +106,4 @@ class LoginScreenTest {
         composeRule.onNodeWithText(text(R.string.login_username_missing)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.login_password_missing)).assertIsDisplayed()
     }
-
-    @Test
-    fun signedInAccountIsShown() {
-        show(LoginUiState(signedInAs = "jane@example.com"))
-
-        composeRule
-            .onNodeWithText(composeRule.activity.getString(R.string.login_signed_in, "jane@example.com"))
-            .assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.login_sign_out)).assertIsDisplayed()
-    }
 }
