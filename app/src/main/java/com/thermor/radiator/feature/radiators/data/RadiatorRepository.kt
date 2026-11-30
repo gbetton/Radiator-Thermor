@@ -18,6 +18,10 @@ data class Radiator(
     val setpoint: Double?,
     /** Name of the room the radiator is in, or null when it is not assigned to a room. */
     val room: String? = null,
+    /** Whether the app can turn the radiator on and off. */
+    val canSwitchPower: Boolean = false,
+    /** Setpoints the radiator accepts, in °C, or null when the app cannot change its setpoint. */
+    val setpointRange: ClosedFloatingPointRange<Double>? = null,
 ) {
     /** What the user sees first: the room, or the device name when the radiator has no room. */
     val title: String get() = room ?: name
