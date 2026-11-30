@@ -19,6 +19,7 @@
     <string name="radiators_state_on">On</string>
     <string name="radiators_state_off">Off</string>
     <string name="radiators_state_unknown">State unknown</string>
+    <string name="radiators_state_offline">Hors ligne</string>
     <string name="radiators_temperature">%1$s °C</string>
     <string name="radiators_temperature_unknown">–</string>
     <string name="radiators_measured_description">Measured temperature %1$s</string>
