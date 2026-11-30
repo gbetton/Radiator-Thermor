@@ -1,18 +1,18 @@
 <resources>
     <string name="app_name">Radiateur</string>
 
-    <string name="login_title">Sign in to Cozytouch</string>
-    <string name="login_username">Email address</string>
-    <string name="login_password">Password</string>
-    <string name="login_remember">Remember my credentials</string>
-    <string name="login_submit">Sign in</string>
-    <string name="login_delete_saved">Delete saved credentials</string>
-    <string name="login_username_missing">Enter your email address.</string>
-    <string name="login_password_missing">Enter your password.</string>
-    <string name="login_error_invalid_credentials">Incorrect email address or password.</string>
-    <string name="login_error_network">Cannot reach Server. Check your internet connection, then try again.</string>
-    <string name="login_error_too_many_requests">Too many sign-in attempts. Wait a few minutes before trying again.</string>
-    <string name="login_error_service_unavailable">Server is unavailable or under maintenance. Try again later.</string>
+    <string name="login_title">Connexion</string>
+    <string name="login_username">Adresse e-mail</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_remember">Se souvenir de moi</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_delete_saved">Supprimer les identifiants enregistrés</string>
+    <string name="login_username_missing">Saisissez votre adresse e-mail.</string>
+    <string name="login_password_missing">Saisissez votre mot de passe.</string>
+    <string name="login_error_invalid_credentials">Adresse e-mail ou mot de passe incorrect.</string>
+    <string name="login_error_network">Impossible de joindre le serveur. Vérifiez votre connexion Internet, puis réessayez.</string>
+    <string name="login_error_too_many_requests">Trop de tentatives de connexion. Patientez quelques minutes avant de réessayer.</string>
+    <string name="login_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
 
     <string name="radiators_title">Radiators</string>
     <string name="radiators_sign_out">Sign out</string>
