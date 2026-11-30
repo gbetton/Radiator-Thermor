@@ -11,7 +11,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import com.thermor.radiator.feature.login.LoginRoute
 import com.thermor.radiator.ui.theme.EmbersBackground
 import com.thermor.radiator.ui.theme.RadiatorTheme
 
@@ -28,7 +27,7 @@ class MainActivity : ComponentActivity() {
                 EmbersBackground(modifier = Modifier.fillMaxSize()) {
                     // Transparent so the embers background shows behind every screen.
                     Scaffold(containerColor = Color.Transparent) { innerPadding ->
-                        LoginRoute(modifier = Modifier.padding(innerPadding))
+                        RadiatorApp(modifier = Modifier.padding(innerPadding))
                     }
                 }
             }

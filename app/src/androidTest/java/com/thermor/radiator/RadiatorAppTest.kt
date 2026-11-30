@@ -1,0 +1,72 @@
+package com.thermor.radiator
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.thermor.radiator.feature.login.LoginViewModel
+import com.thermor.radiator.feature.login.data.CredentialStore
+import com.thermor.radiator.feature.login.data.Credentials
+import com.thermor.radiator.feature.login.data.LoginRepository
+import com.thermor.radiator.feature.login.data.LoginResult
+import com.thermor.radiator.feature.radiators.RadiatorsViewModel
+import com.thermor.radiator.feature.radiators.data.OperatingState
+import com.thermor.radiator.feature.radiators.data.Radiator
+import com.thermor.radiator.feature.radiators.data.RadiatorRepository
+import com.thermor.radiator.feature.radiators.data.RadiatorsResult
+import com.thermor.radiator.ui.theme.RadiatorTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Signing in shows the radiator list, and signing out goes back to the landing page. */
+@RunWith(AndroidJUnit4::class)
+class RadiatorAppTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun text(id: Int) = composeRule.activity.getString(id)
+
+    @Test
+    fun signingInShowsTheRadiatorsAndSigningOutReturnsToLogin() {
+        val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore())
+        val radiatorsViewModel = RadiatorsViewModel(OneRadiatorRepository())
+        composeRule.setContent {
+            RadiatorTheme {
+                RadiatorApp(loginViewModel = loginViewModel, radiatorsViewModel = { radiatorsViewModel })
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.login_username)).performTextInput("jane@example.com")
+        composeRule.onNodeWithText(text(R.string.login_password)).performTextInput("s3cret")
+        composeRule.onNodeWithText(text(R.string.login_submit)).performClick()
+
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNodeWithText(text(R.string.radiators_title)).assertIsDisplayed()
+
+        composeRule.onNodeWithText(text(R.string.radiators_sign_out)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.login_title)).assertIsDisplayed()
+    }
+
+    private class AcceptingLoginRepository : LoginRepository {
+        override suspend fun login(credentials: Credentials) = LoginResult.Success
+    }
+
+    private class NoCredentialStore : CredentialStore {
+        override fun load(): Credentials? = null
+
+        override fun save(credentials: Credentials) = Unit
+
+        override fun clear() = Unit
+    }
+
+    private class OneRadiatorRepository : RadiatorRepository {
+        override suspend fun radiators() =
+            RadiatorsResult.Success(listOf(Radiator("io://g/1#1", "Salon", 20.0, OperatingState.ON, 21.0)))
+    }
+}

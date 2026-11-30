@@ -59,7 +59,6 @@ fun LoginRoute(
                 onRememberCredentialsChange = viewModel::onRememberCredentialsChange,
                 onSignIn = viewModel::signIn,
                 onDeleteSavedCredentials = viewModel::deleteSavedCredentials,
-                onSignOut = viewModel::signOut,
             ),
         modifier = modifier,
     )
@@ -72,7 +71,6 @@ data class LoginActions(
     val onRememberCredentialsChange: (Boolean) -> Unit = {},
     val onSignIn: () -> Unit = {},
     val onDeleteSavedCredentials: () -> Unit = {},
-    val onSignOut: () -> Unit = {},
 )
 
 @Composable
@@ -91,12 +89,7 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val signedInAs = state.signedInAs
-        if (signedInAs != null) {
-            SignedIn(username = signedInAs, onSignOut = actions.onSignOut)
-        } else {
-            LoginForm(state = state, actions = actions)
-        }
+        LoginForm(state = state, actions = actions)
     }
 }
 
@@ -188,21 +181,6 @@ private fun CredentialFields(
                 .fillMaxWidth()
                 .semantics { contentType = ContentType.Password },
     )
-}
-
-/** Shown after a successful login until the radiator list (issue #3) replaces it. */
-@Composable
-private fun SignedIn(
-    username: String,
-    onSignOut: () -> Unit,
-) {
-    Text(
-        text = stringResource(R.string.login_signed_in, username),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Button(onClick = onSignOut) {
-        Text(text = stringResource(R.string.login_sign_out))
-    }
 }
 
 @StringRes
