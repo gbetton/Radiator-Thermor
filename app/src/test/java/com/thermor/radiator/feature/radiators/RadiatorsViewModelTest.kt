@@ -1,7 +1,10 @@
 package com.thermor.radiator.feature.radiators
 
+import com.thermor.radiator.feature.radiators.data.CommandError
+import com.thermor.radiator.feature.radiators.data.CommandResult
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
+import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
@@ -10,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -30,7 +34,17 @@ import kotlin.time.Duration.Companion.seconds
 class RadiatorsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeRadiatorRepository()
-    private val salon = Radiator("io://g/1#1", "Salon", 20.0, OperatingState.ON, 21.0)
+    private val controller = FakeRadiatorController()
+    private val salon =
+        Radiator(
+            id = "io://g/1#1",
+            name = "Salon",
+            measuredTemperature = 20.0,
+            operatingState = OperatingState.ON,
+            setpoint = 21.0,
+            canSwitchPower = true,
+            setpointRange = 7.0..28.0,
+        )
 
     @Before
     fun setUp() {
@@ -42,7 +56,7 @@ class RadiatorsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = RadiatorsViewModel(repository, refreshInterval = 60.seconds)
+    private fun createViewModel() = RadiatorsViewModel(repository, controller, refreshInterval = 60.seconds)
 
     @Test
     fun `starts loading and shows the radiators of the first answer`() =
@@ -121,6 +135,118 @@ class RadiatorsViewModelTest {
             assertEquals(listOf(salon), viewModel.uiState.value.radiators)
         }
 
+    /** Loads [salon] once and returns the view model with it on screen. */
+    private fun TestScope.loadedViewModel(): RadiatorsViewModel {
+        repository.results += RadiatorsResult.Success(listOf(salon))
+        val viewModel = createViewModel()
+        viewModel.refresh()
+        runCurrent()
+        return viewModel
+    }
+
+    @Test
+    fun `turning off shows the radiator off only once the command is confirmed`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            val answer = CompletableDeferred<CommandResult>()
+            controller.answers += answer
+
+            viewModel.setPower(salon.id, on = false)
+            runCurrent()
+            assertEquals(setOf(salon.id), viewModel.uiState.value.pendingCommands)
+            assertEquals(
+                OperatingState.ON,
+                viewModel.uiState.value.radiators
+                    .single()
+                    .operatingState,
+            )
+
+            answer.complete(CommandResult.Success)
+            runCurrent()
+            assertEquals(emptySet<String>(), viewModel.uiState.value.pendingCommands)
+            assertEquals(
+                OperatingState.OFF,
+                viewModel.uiState.value.radiators
+                    .single()
+                    .operatingState,
+            )
+            assertEquals(listOf("power ${salon.id} false"), controller.sent)
+        }
+
+    @Test
+    fun `a failed command keeps the previous state and reports the error`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            controller.answers += CompletableDeferred(CommandResult.Failure(CommandError.REJECTED))
+
+            viewModel.setPower(salon.id, on = false)
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(OperatingState.ON, state.radiators.single().operatingState)
+            assertEquals(mapOf(salon.id to CommandError.REJECTED), state.commandErrors)
+            assertEquals(emptySet<String>(), state.pendingCommands)
+        }
+
+    @Test
+    fun `repeated setpoint presses send one command after the delay`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            controller.answers += CompletableDeferred(CommandResult.Success)
+
+            viewModel.changeSetpoint(salon.id, steps = 1)
+            advanceTimeBy(1.seconds)
+            viewModel.changeSetpoint(salon.id, steps = 1)
+            runCurrent()
+            assertEquals(mapOf(salon.id to 22.0), viewModel.uiState.value.draftSetpoints)
+            assertEquals(
+                21.0,
+                viewModel.uiState.value.radiators
+                    .single()
+                    .setpoint,
+            )
+            assertEquals(emptyList<String>(), controller.sent)
+
+            advanceTimeBy(2.seconds)
+            runCurrent()
+
+            assertEquals(listOf("setpoint ${salon.id} 22.0"), controller.sent)
+            assertEquals(
+                22.0,
+                viewModel.uiState.value.radiators
+                    .single()
+                    .setpoint,
+            )
+            assertEquals(emptyMap<String, Double>(), viewModel.uiState.value.draftSetpoints)
+        }
+
+    @Test
+    fun `a failed setpoint goes back to the radiator's setpoint`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            controller.answers += CompletableDeferred(CommandResult.Failure(CommandError.NO_CONFIRMATION))
+
+            viewModel.changeSetpoint(salon.id, steps = -1)
+            advanceTimeBy(3.seconds)
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(21.0, state.radiators.single().setpoint)
+            assertEquals(emptyMap<String, Double>(), state.draftSetpoints)
+            assertEquals(mapOf(salon.id to CommandError.NO_CONFIRMATION), state.commandErrors)
+        }
+
+    @Test
+    fun `the setpoint stays within the range the radiator accepts`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+
+            viewModel.changeSetpoint(salon.id, steps = 20)
+            runCurrent()
+
+            assertEquals(mapOf(salon.id to 28.0), viewModel.uiState.value.draftSetpoints)
+        }
+
     private class FakeRadiatorRepository : RadiatorRepository {
         val results = ArrayDeque<RadiatorsResult>()
         var pending: CompletableDeferred<RadiatorsResult>? = null
@@ -130,6 +256,27 @@ class RadiatorsViewModelTest {
             calls++
             pending?.let { return it.await() }
             return results.removeFirstOrNull() ?: RadiatorsResult.Success(emptyList())
+        }
+    }
+
+    private class FakeRadiatorController : RadiatorController {
+        val answers = ArrayDeque<CompletableDeferred<CommandResult>>()
+        val sent = mutableListOf<String>()
+
+        override suspend fun setPower(
+            radiatorId: String,
+            on: Boolean,
+        ): CommandResult {
+            sent += "power $radiatorId $on"
+            return answers.removeFirstOrNull()?.await() ?: CommandResult.Success
+        }
+
+        override suspend fun setSetpoint(
+            radiatorId: String,
+            celsius: Double,
+        ): CommandResult {
+            sent += "setpoint $radiatorId $celsius"
+            return answers.removeFirstOrNull()?.await() ?: CommandResult.Success
         }
     }
 }
