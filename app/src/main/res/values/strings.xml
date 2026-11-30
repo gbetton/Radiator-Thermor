@@ -16,4 +16,21 @@
     <string name="login_error_service_unavailable">Server is unavailable or under maintenance. Try again later.</string>
     <string name="login_signed_in">Signed in as %1$s</string>
     <string name="login_sign_out">Sign out</string>
+
+    <string name="radiators_title">Radiators</string>
+    <string name="radiators_sign_out">Sign out</string>
+    <string name="radiators_state_on">On</string>
+    <string name="radiators_state_off">Off</string>
+    <string name="radiators_state_unknown">State unknown</string>
+    <string name="radiators_temperature">%1$s °C</string>
+    <string name="radiators_temperature_unknown">–</string>
+    <string name="radiators_measured_description">Measured temperature %1$s</string>
+    <string name="radiators_measured_unknown_description">Measured temperature unknown</string>
+    <string name="radiators_setpoint_description">Setpoint %1$s</string>
+    <string name="radiators_empty">No radiators found on this account.</string>
+    <string name="radiators_retry">Try again</string>
+    <string name="radiators_sign_in_again">Sign in again</string>
+    <string name="radiators_error_network">Cannot reach Server. Check your internet connection, then try again.</string>
+    <string name="radiators_error_session_expired">Your session has expired. Sign in again to see your radiators.</string>
+    <string name="radiators_error_service_unavailable">Server is unavailable or under maintenance. Try again later.</string>
 </resources>
