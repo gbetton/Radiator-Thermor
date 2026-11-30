@@ -38,6 +38,19 @@ android {
         compose = true
     }
 
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        checkDependencies = true
+        // Dependency/SDK update checks depend on the release date of the
+        // libraries, not on our code; they are reviewed manually instead.
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+        // The launcher icon is delivered by issue #7.
+        disable += "MissingApplicationIcon"
+        htmlReport = true
+        sarifReport = true
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
