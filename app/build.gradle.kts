@@ -4,6 +4,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Version name comes from the release tag (`-PappVersionName=1.2.3`, set by CI); it defaults to a
+// development version. The version code is derived from it so every release gets a higher code.
+val appVersionName = providers.gradleProperty("appVersionName").getOrElse("0.1.0")
+val appVersionCode =
+    appVersionName.split(".").map { it.toInt() }.let { (major, minor, patch) ->
+        major * 10_000 + minor * 100 + patch
+    }
+
+// Release signing reads the keystore from environment variables set by CI (see README.md).
+// Without them the release build is unsigned, which is enough for local and pull request checks.
+val releaseKeystoreFile = providers.environmentVariable("RELEASE_KEYSTORE_FILE").orNull
+
 android {
     namespace = "com.thermor.radiator"
     compileSdk = 36
@@ -12,14 +24,26 @@ android {
         applicationId = "com.thermor.radiator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystoreFile != null) {
+            create("release") {
+                storeFile = file(releaseKeystoreFile)
+                storePassword = providers.environmentVariable("RELEASE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
