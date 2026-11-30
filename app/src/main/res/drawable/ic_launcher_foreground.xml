@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Thermostat dial going from cold (blue) to hot (red) around a flame, drawn on the 108dp adaptive
+    icon grid. Everything stays inside the 66dp safe zone (a circle centered on 54,54).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Dial track. -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M37,71A24,24 0,1 1,71 71"
+        android:strokeWidth="7"
+        android:strokeColor="#2A3A5E"
+        android:strokeLineCap="round" />
+    <!-- Temperature scale, cold on the left and hot on the right. -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M37,71A24,24 0,1 1,71 71"
+        android:strokeWidth="5"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="78"
+                android:endY="0"
+                android:startX="30"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#4FA3FF" android:offset="0" />
+                <item android:color="#FFC23A" android:offset="0.5" />
+                <item android:color="#FF4A2B" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Flame. -->
+    <path android:pathData="M54,49.4C56.75,53.8 60.6,56.55 60.05,62.05C59.5,65.9 56.75,67 54,67C51.25,67 48.5,65.9 47.95,62.05C47.62,58.2 50.15,56.55 51.8,54.35C52.02,57.1 52.9,58.2 54.22,58.75C53.45,56 52.9,52.15 54,49.4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="0"
+                android:endY="49.4"
+                android:startX="0"
+                android:startY="67"
+                android:type="linear">
+                <item android:color="#FF4D1F" android:offset="0" />
+                <item android:color="#FFC23A" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Flame core. -->
+    <path
+        android:fillColor="#FFE7A3"
+        android:pathData="M54,57.54C55.51,59.96 57.63,61.47 57.33,64.5C57.03,66.62 55.51,67.22 54,67.22C52.49,67.22 50.98,66.62 50.67,64.5C50.49,62.38 51.88,61.47 52.79,60.26C52.91,61.77 53.4,62.38 54.12,62.68C53.7,61.17 53.4,59.05 54,57.54Z" />
+</vector>
