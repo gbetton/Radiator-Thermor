@@ -4,12 +4,16 @@ Android app (Kotlin, Jetpack Compose) for controlling Thermor radiators through 
 The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/CONVENTIONS.md](docs/CONVENTIONS.md);
 follow them on every change. The essentials:
 
-## Workflow for every issue
+## Workflow for every change
 
-1. Read the issue live with `gh issue view <n>`. Never save issues to local files: they can change.
+A change that affects features (new or changed user-visible behavior, a bug fix, or a dependency or toolchain
+upgrade, which can break features) needs a GitHub issue. Other changes (refactoring, tooling, documentation,
+tests) may be made without an issue: skip the issue-related steps below.
+
+1. If there is an issue, read it live with `gh issue view <n>`. Never save issues to local files: they can change.
 2. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
-   (`type`: feature, fix, chore, docs, refactor, test). Never commit on `main`.
-3. Make small, focused commits. Each one must build and pass the checks on its own, and its message
+   (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
+3. Make small, focused commits. Each one must build and pass the checks on its own; with an issue, its message
    must end its summary line with `(#<n>)`.
 4. Before each commit, run:
    ```sh
@@ -22,7 +26,7 @@ follow them on every change. The essentials:
    change and say what to check. Open the pull request only once the user confirms it works; if they report a
    problem, fix it in the relevant commit and ask again.
 6. Rebase on `origin/main` before pushing, then open a pull request with `gh pr create` that fills in
-   `.github/pull_request_template.md`: `Closes #<n>`, what changed, and how to test it.
+   `.github/pull_request_template.md`: `Closes #<n>` (or `None` without an issue), what changed, and how to test it.
 7. Review comments (read them with `gh api`, including pending reviews): never add new commits for them.
    Fold each change into the commit it belongs to (`git commit --fixup=<sha>` + `git rebase -i --autosquash
    origin/main`, or `edit` in an interactive rebase), rerun the checks on every rewritten commit, then
