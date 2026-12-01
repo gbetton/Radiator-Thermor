@@ -27,4 +27,14 @@ class AppIdentityTest {
         val icon = context.packageManager.getApplicationIcon(context.packageName)
         assertTrue(icon is AdaptiveIconDrawable)
     }
+
+    @Test
+    fun appTargetsAndroid17() {
+        assertEquals(TARGET_SDK, context.applicationInfo.targetSdkVersion)
+    }
+
+    private companion object {
+        /** Android 17. */
+        const val TARGET_SDK = 37
+    }
 }

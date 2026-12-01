@@ -30,7 +30,7 @@ android {
     defaultConfig {
         applicationId = "com.thermor.radiator"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
 
