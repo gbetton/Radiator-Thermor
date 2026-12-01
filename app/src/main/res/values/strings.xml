@@ -31,6 +31,7 @@
     <string name="radiators_error_session_expired">Votre session a expiré. Reconnectez-vous pour voir vos radiateurs.</string>
     <string name="radiators_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
     <string name="radiators_power_description">Marche/arrêt du radiateur %1$s</string>
+    <string name="radiators_open_settings">Réglages</string>
     <string name="radiators_setpoint_decrease">Baisser la consigne</string>
     <string name="radiators_setpoint_increase">Augmenter la consigne</string>
     <string name="radiators_command_pending">Envoi de la commande en cours</string>
@@ -45,4 +46,12 @@
         <item quantity="one">%d radiateur allumé</item>
         <item quantity="other">%d radiateurs allumés</item>
     </plurals>
+
+    <string name="settings_title">Réglages</string>
+    <string name="settings_back">Retour</string>
+    <string name="settings_refresh_interval_title">Actualisation de l’icône</string>
+    <string name="settings_refresh_interval_disabled">Cochez « Se souvenir de moi » à la connexion pour actualiser l’icône en arrière-plan.</string>
+    <string name="settings_refresh_interval_15_minutes">Toutes les 15 minutes</string>
+    <string name="settings_refresh_interval_30_minutes">Toutes les 30 minutes</string>
+    <string name="settings_refresh_interval_1_hour">Toutes les heures</string>
 </resources>

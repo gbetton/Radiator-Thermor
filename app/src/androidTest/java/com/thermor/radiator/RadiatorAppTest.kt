@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -25,6 +26,9 @@ import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
+import com.thermor.radiator.feature.settings.SettingsViewModel
+import com.thermor.radiator.feature.settings.data.RefreshInterval
+import com.thermor.radiator.feature.settings.data.RefreshIntervalStore
 import com.thermor.radiator.ui.theme.RadiatorTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -48,9 +52,14 @@ class RadiatorAppTest {
     private fun signIn(repository: RadiatorRepository) {
         val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
         val radiatorsViewModel = RadiatorsViewModel(repository, NoOpController(), notifier)
+        val settingsViewModel = SettingsViewModel(DefaultIntervalStore(), NoCredentialStore(), NoOpScheduler())
         composeRule.setContent {
             RadiatorTheme {
-                RadiatorApp(loginViewModel = loginViewModel, radiatorsViewModel = { radiatorsViewModel })
+                RadiatorApp(
+                    loginViewModel = loginViewModel,
+                    radiatorsViewModel = { radiatorsViewModel },
+                    settingsViewModel = { settingsViewModel },
+                )
             }
         }
 
@@ -65,6 +74,18 @@ class RadiatorAppTest {
 
         composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithText(text(R.string.radiators_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theSettingsOpenFromTheListAndCloseBackToIt() {
+        signIn(OneRadiatorRepository())
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_open_settings)).performClick()
+        composeRule.onNodeWithText(text(R.string.settings_refresh_interval_title)).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription(text(R.string.settings_back)).performClick()
+        composeRule.onNodeWithText("Salon").assertIsDisplayed()
     }
 
     @Test
@@ -121,6 +142,12 @@ class RadiatorAppTest {
         override fun clear() {
             clears++
         }
+    }
+
+    private class DefaultIntervalStore : RefreshIntervalStore {
+        override fun load() = RefreshInterval.DEFAULT
+
+        override fun save(interval: RefreshInterval) = Unit
     }
 
     private class NoOpScheduler : RadiatorStatusScheduler {

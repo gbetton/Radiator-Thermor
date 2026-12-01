@@ -257,4 +257,14 @@ class RadiatorsScreenTest {
 
         assertEquals(1, signOuts)
     }
+
+    @Test
+    fun theSettingsIconOpensTheSettings() {
+        var opens = 0
+        show(RadiatorsUiState(isLoading = false), RadiatorsActions(onOpenSettings = { opens++ }))
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_open_settings)).performClick()
+
+        assertEquals(1, opens)
+    }
 }
