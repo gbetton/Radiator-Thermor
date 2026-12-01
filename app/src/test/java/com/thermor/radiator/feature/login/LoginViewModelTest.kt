@@ -5,6 +5,7 @@ import com.thermor.radiator.feature.login.data.Credentials
 import com.thermor.radiator.feature.login.data.LoginError
 import com.thermor.radiator.feature.login.data.LoginRepository
 import com.thermor.radiator.feature.login.data.LoginResult
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +28,7 @@ class LoginViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeLoginRepository()
     private val store = FakeCredentialStore()
+    private val scheduler = FakeScheduler()
     private val credentials = Credentials(username = "jane@example.com", password = "s3cret")
 
     @Before
@@ -39,7 +41,7 @@ class LoginViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = LoginViewModel(repository, store, ioDispatcher = dispatcher)
+    private fun createViewModel() = LoginViewModel(repository, store, scheduler, ioDispatcher = dispatcher)
 
     @Test
     fun `saved credentials prefill the form with remember me checked`() =
@@ -191,6 +193,39 @@ class LoginViewModelTest {
         viewModel.onRememberCredentialsChange(remember)
     }
 
+    @Test
+    fun `the background status check runs only with remembered credentials`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onUsernameChange(credentials.username)
+            viewModel.onPasswordChange(credentials.password)
+            viewModel.onRememberCredentialsChange(true)
+            viewModel.signIn()
+            advanceUntilIdle()
+            assertEquals(listOf("start"), scheduler.calls)
+
+            viewModel.signOut()
+            assertEquals(listOf("start", "stop"), scheduler.calls)
+
+            viewModel.onRememberCredentialsChange(false)
+            viewModel.signIn()
+            advanceUntilIdle()
+            assertEquals(listOf("start", "stop", "stop"), scheduler.calls)
+        }
+
+    @Test
+    fun `deleting the saved credentials stops the background status check`() =
+        runTest(dispatcher) {
+            store.saved = credentials
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.deleteSavedCredentials()
+            advanceUntilIdle()
+
+            assertEquals(listOf("stop"), scheduler.calls)
+        }
+
     private class FakeLoginRepository : LoginRepository {
         var result: LoginResult = LoginResult.Success
         var pending: CompletableDeferred<LoginResult>? = null
@@ -213,6 +248,18 @@ class LoginViewModelTest {
 
         override fun clear() {
             saved = null
+        }
+    }
+
+    private class FakeScheduler : RadiatorStatusScheduler {
+        val calls = mutableListOf<String>()
+
+        override fun start() {
+            calls += "start"
+        }
+
+        override fun stop() {
+            calls += "stop"
         }
     }
 }

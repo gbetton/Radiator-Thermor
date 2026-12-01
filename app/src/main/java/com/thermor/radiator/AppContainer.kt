@@ -12,7 +12,10 @@ import com.thermor.radiator.feature.radiators.data.OverkizRadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.notification.AndroidRadiatorStatusNotifier
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusCheck
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
+import com.thermor.radiator.feature.radiators.notification.WorkManagerRadiatorStatusScheduler
 import okhttp3.OkHttpClient
 
 /** Creates the app's long-lived dependencies (manual dependency injection). */
@@ -31,6 +34,12 @@ class AppContainer(
     val radiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
 
     val radiatorStatusNotifier: RadiatorStatusNotifier by lazy { AndroidRadiatorStatusNotifier(context) }
+
+    val radiatorStatusCheck: RadiatorStatusCheck by lazy {
+        RadiatorStatusCheck(radiatorRepository, loginRepository, credentialStore, radiatorStatusNotifier)
+    }
+
+    val radiatorStatusScheduler: RadiatorStatusScheduler by lazy { WorkManagerRadiatorStatusScheduler(context) }
 
     val credentialStore: CredentialStore by lazy {
         EncryptedCredentialStore(
