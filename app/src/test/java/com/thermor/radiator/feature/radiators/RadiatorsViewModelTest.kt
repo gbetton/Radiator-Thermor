@@ -1,5 +1,7 @@
 package com.thermor.radiator.feature.radiators
 
+import com.thermor.radiator.feature.radiators.autostop.AutoStopState
+import com.thermor.radiator.feature.radiators.autostop.AutoStops
 import com.thermor.radiator.feature.radiators.data.CommandError
 import com.thermor.radiator.feature.radiators.data.CommandResult
 import com.thermor.radiator.feature.radiators.data.OperatingState
@@ -12,6 +14,8 @@ import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifie
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -28,6 +32,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalTime
 import kotlin.time.Duration.Companion.seconds
 
 // setMain and resetMain are still marked experimental in kotlinx-coroutines-test.
@@ -37,6 +42,7 @@ class RadiatorsViewModelTest {
     private val repository = FakeRadiatorRepository()
     private val controller = FakeRadiatorController()
     private val notifier = FakeStatusNotifier()
+    private val autoStops = FakeAutoStops()
     private val salon =
         Radiator(
             id = "io://g/1#1",
@@ -58,7 +64,8 @@ class RadiatorsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = RadiatorsViewModel(repository, controller, notifier, refreshInterval = 60.seconds)
+    private fun createViewModel() =
+        RadiatorsViewModel(repository, controller, notifier, autoStops, refreshInterval = 60.seconds)
 
     @Test
     fun `starts loading and shows the radiators of the first answer`() =
@@ -300,6 +307,90 @@ class RadiatorsViewModelTest {
             assertEquals(1, notifier.clears)
         }
 
+    @Test
+    fun `turning a radiator on from the app schedules its stop, turning it off cancels it`() =
+        runTest(dispatcher) {
+            repository.results += RadiatorsResult.Success(listOf(salon.copy(operatingState = OperatingState.OFF)))
+            val viewModel = createViewModel()
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(mapOf(salon.id to LocalTime.of(23, 0)), viewModel.uiState.value.endTimes)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.scheduledStops)
+
+            viewModel.setPower(salon.id, on = true)
+            runCurrent()
+            assertEquals(listOf("arm ${salon.id} Salon"), autoStops.calls)
+            assertEquals(setOf(salon.id), viewModel.uiState.value.scheduledStops)
+
+            viewModel.setPower(salon.id, on = false)
+            runCurrent()
+            assertEquals(listOf("arm ${salon.id} Salon", "disarm ${salon.id}"), autoStops.calls)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.scheduledStops)
+        }
+
+    @Test
+    fun `a failed power command does not touch the automatic stop`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            controller.answers += CompletableDeferred(CommandResult.Failure(CommandError.REJECTED))
+
+            viewModel.setPower(salon.id, on = false)
+            runCurrent()
+
+            assertEquals(emptyList<String>(), autoStops.calls)
+        }
+
+    @Test
+    fun `changing the end time schedules the stop and asks once for the exact alarm permission`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            autoStops.exact = false
+
+            viewModel.setEndTime(salon.id, LocalTime.of(22, 15))
+
+            val state = viewModel.uiState.value
+            assertEquals(LocalTime.of(22, 15), state.endTimes[salon.id])
+            assertEquals(setOf(salon.id), state.scheduledStops)
+            assertTrue(state.askExactAlarmPermission)
+
+            viewModel.onExactAlarmPermissionAsked()
+            viewModel.setEndTime(salon.id, LocalTime.of(22, 30))
+            assertFalse(viewModel.uiState.value.askExactAlarmPermission)
+        }
+
+    @Test
+    fun `changing the end time tells how long the radiator will stay on`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            val notice = async { viewModel.endTimeNotices.first() }
+
+            viewModel.setEndTime(salon.id, LocalTime.of(22, 0))
+            runCurrent()
+
+            assertEquals(EndTimeNotice(salon.id, "Salon", java.time.Duration.ofMinutes(150)), notice.await())
+        }
+
+    @Test
+    fun `a failed automatic stop shows until the user acts on that radiator`() =
+        runTest(dispatcher) {
+            val bureau = salon.copy(id = "io://g/2#1", name = "Bureau")
+            autoStops.failed[salon.id] = LocalTime.of(23, 0)
+            autoStops.failed[bureau.id] = LocalTime.of(22, 0)
+            repository.results += RadiatorsResult.Success(listOf(salon, bureau))
+            val viewModel = createViewModel()
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(
+                mapOf(salon.id to LocalTime.of(23, 0), bureau.id to LocalTime.of(22, 0)),
+                viewModel.uiState.value.failedStops,
+            )
+
+            viewModel.changeSetpoint(salon.id, steps = 1)
+
+            assertEquals(mapOf(bureau.id to LocalTime.of(22, 0)), viewModel.uiState.value.failedStops)
+            assertEquals(mapOf(bureau.id to LocalTime.of(22, 0)), autoStops.failed)
+        }
+
     private class FakeRadiatorRepository : RadiatorRepository {
         val results = ArrayDeque<RadiatorsResult>()
         var pending: CompletableDeferred<RadiatorsResult>? = null
@@ -343,6 +434,56 @@ class RadiatorsViewModelTest {
 
         override fun clear() {
             clears++
+        }
+    }
+
+    private class FakeAutoStops : AutoStops {
+        val endTimes = mutableMapOf<String, LocalTime>()
+        val scheduled = mutableSetOf<String>()
+        val calls = mutableListOf<String>()
+        var exact = true
+        private var asked = false
+
+        val failed = mutableMapOf<String, LocalTime>()
+
+        override fun state(radiatorId: String) =
+            AutoStopState(
+                endTime = endTimes[radiatorId] ?: LocalTime.of(23, 0),
+                scheduled = radiatorId in scheduled,
+                failedStop = failed[radiatorId],
+            )
+
+        override fun clearFailedStop(radiatorId: String) {
+            failed -= radiatorId
+        }
+
+        override fun arm(
+            radiatorId: String,
+            title: String,
+        ) {
+            calls += "arm $radiatorId $title"
+            scheduled += radiatorId
+        }
+
+        override fun disarm(radiatorId: String) {
+            calls += "disarm $radiatorId"
+            scheduled -= radiatorId
+        }
+
+        override fun setEndTime(
+            radiatorId: String,
+            title: String,
+            endTime: LocalTime,
+        ): java.time.Duration {
+            endTimes[radiatorId] = endTime
+            scheduled += radiatorId
+            return java.time.Duration.ofMinutes(150)
+        }
+
+        override fun shouldAskExactAlarmPermission(): Boolean {
+            if (exact || asked) return false
+            asked = true
+            return true
         }
     }
 }

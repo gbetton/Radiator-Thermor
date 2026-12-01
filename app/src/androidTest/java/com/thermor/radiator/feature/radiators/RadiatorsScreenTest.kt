@@ -18,10 +18,12 @@ import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.ui.theme.RadiatorTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.text.NumberFormat
+import java.time.LocalTime
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
@@ -222,6 +224,102 @@ class RadiatorsScreenTest {
             ).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(text(R.string.radiators_setpoint_increase)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.radiators_temperature_unknown)).assertDoesNotExist()
+    }
+
+    @Test
+    fun endTimeChipShowsOnlyOnRadiatorsThatAreOnAndGreysWhenNoStopIsScheduled() {
+        val off = salon.copy(id = "io://g/2#1", room = "Bureau", operatingState = OperatingState.OFF)
+        show(
+            RadiatorsUiState(
+                isLoading = false,
+                radiators = listOf(salon, off),
+                endTimes = mapOf(salon.id to LocalTime.of(23, 0), off.id to LocalTime.of(23, 0)),
+                scheduledStops = emptySet(),
+            ),
+        )
+
+        composeRule
+            .onNodeWithContentDescription(
+                text(R.string.radiators_end_time_not_scheduled, "23:00"),
+            ).assertIsDisplayed()
+        composeRule.onAllNodesWithText(text(R.string.radiators_end_time_chip, "23:00")).assertCountEquals(1)
+    }
+
+    private fun showChip(
+        endTime: LocalTime,
+        onEndTimeChange: (LocalTime) -> Unit,
+    ) {
+        composeRule.setContent {
+            RadiatorTheme {
+                EndTimeChip(endTime = endTime, stopScheduled = true, onEndTimeChange = onEndTimeChange)
+            }
+        }
+    }
+
+    @Test
+    fun choosingAnEndTimeOnTheDialSchedulesTheStop() {
+        val chosen = mutableListOf<LocalTime>()
+        showChip(LocalTime.of(21, 30)) { chosen += it }
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_end_time_scheduled, "21:30")).performClick()
+        composeRule.onNodeWithText(text(R.string.radiators_end_time_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.radiators_end_time_confirm)).performClick()
+
+        assertEquals(listOf(LocalTime.of(21, 30)), chosen)
+    }
+
+    @Test
+    fun anyEndTimeCanBeConfirmedEvenOneAlreadyPassedToday() {
+        val chosen = mutableListOf<LocalTime>()
+        showChip(LocalTime.of(0, 30)) { chosen += it }
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_end_time_scheduled, "00:30")).performClick()
+        composeRule.onNodeWithText(text(R.string.radiators_end_time_confirm)).assertIsEnabled().performClick()
+
+        assertEquals(listOf(LocalTime.of(0, 30)), chosen)
+    }
+
+    @Test
+    fun endTimeNoticeShowsAboveTheCardOfTheRadiatorChanged() {
+        val bureau = salon.copy(id = "io://g/2#1", room = "Bureau")
+        composeRule.setContent {
+            RadiatorTheme {
+                RadiatorsScreen(
+                    state = RadiatorsUiState(isLoading = false, radiators = listOf(bureau, salon)),
+                    actions = RadiatorsActions(),
+                    endTimeNotice = EndTimeNotice(salon.id, "Salon", java.time.Duration.ofMinutes(150)),
+                )
+            }
+        }
+
+        val notice = composeRule.onNodeWithText("Salon restera allumé encore 2 h 30.")
+        notice.assertIsDisplayed()
+        val noticeTop = notice.fetchSemanticsNode().boundsInRoot.top
+        val salonTop =
+            composeRule
+                .onNodeWithText("Salon")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val bureauTop =
+            composeRule
+                .onNodeWithText("Bureau")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        assertTrue("above the Salon card", noticeTop < salonTop)
+        assertTrue("after the Bureau card", noticeTop > bureauTop)
+    }
+
+    @Test
+    fun aFailedAutomaticStopShowsOnItsRadiatorCard() {
+        show(
+            RadiatorsUiState(
+                isLoading = false,
+                radiators = listOf(salon),
+                failedStops = mapOf(salon.id to LocalTime.of(23, 0)),
+            ),
+        )
+
+        composeRule.onNodeWithText("L’arrêt de 23:00 a échoué.").assertIsDisplayed()
     }
 
     @Test

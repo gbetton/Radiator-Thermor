@@ -31,16 +31,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.thermor.radiator.R
+import com.thermor.radiator.feature.radiators.autostop.formatEndTime
 import com.thermor.radiator.feature.radiators.data.CommandError
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.ui.theme.HeatingColor
 import java.text.NumberFormat
+import java.time.LocalTime
 
 /**
  * One radiator: its room, whether it heats with a switch to change it, the measured temperature and,
- * while it heats, its setpoint with − and + buttons. [showDeviceName] adds the radiator's own name under
- * the room, to tell apart radiators of the same room.
+ * while it heats, its setpoint with − and + buttons and its end time ([endTime], [stopScheduled]), and the
+ * failure of its last automatic stop ([failedStop]).
+ * [showDeviceName] adds the radiator's own name under the room, to tell apart radiators of the same room.
  */
 @Composable
 fun RadiatorCard(
@@ -49,6 +52,10 @@ fun RadiatorCard(
     commandState: RadiatorCommandState = RadiatorCommandState(),
     onPowerChange: (Boolean) -> Unit = {},
     onSetpointStep: (Int) -> Unit = {},
+    endTime: LocalTime? = null,
+    stopScheduled: Boolean = false,
+    onEndTimeChange: (LocalTime) -> Unit = {},
+    failedStop: LocalTime? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -84,6 +91,18 @@ fun RadiatorCard(
                     commandState = commandState,
                     onSetpointStep = onSetpointStep,
                     modifier = Modifier.align(Alignment.End),
+                )
+            }
+            // The end time only matters while the radiator heats (issue #5).
+            if (endTime != null && radiator.canSwitchPower && radiator.operatingState == OperatingState.ON) {
+                EndTimeChip(endTime = endTime, stopScheduled = stopScheduled, onEndTimeChange = onEndTimeChange)
+            }
+            // Shown until the user acts on the radiator, in case the failure notification could not be shown.
+            failedStop?.let { time ->
+                Text(
+                    text = stringResource(R.string.autostop_failed_text, time.formatEndTime()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
             commandState.error?.let { error ->
