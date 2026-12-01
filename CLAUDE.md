@@ -39,6 +39,11 @@ tests) may be made without an issue: skip the issue-related steps below.
 
 ## User interface choices
 
+For every new screen, component or visual element, and for every change to an existing one (icon, colors, layout,
+wording, images, and so on), propose several options to the user before implementing it, for example as mockups,
+screenshots or short descriptions, and wait for their choice. Do not pick a design on your own, even for a small
+change.
+
 When the user chooses between user interface options (icon, colors, layout, wording, images, and so on), record
 the decision in the description of the related GitHub issue, in a dedicated `## User interface choices` section:
 read the current description live (`gh issue view <n> --json body`), add the section or extend it, then save it
