@@ -14,11 +14,15 @@ import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -76,11 +80,35 @@ data class RadiatorCommandState(
 class RadiatorsViewModel(
     private val repository: RadiatorRepository,
     private val controller: RadiatorController,
+    private val statusNotifier: RadiatorStatusNotifier,
     private val refreshInterval: Duration = DEFAULT_REFRESH_INTERVAL,
     private val setpointDelay: Duration = DEFAULT_SETPOINT_DELAY,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(RadiatorsUiState())
     val uiState: StateFlow<RadiatorsUiState> = _uiState.asStateFlow()
+
+    init {
+        // The status bar icon follows every new list of radiators: loads and confirmed commands.
+        // Nothing is known before the first answer, so the icon is left as it is until then.
+        viewModelScope.launch {
+            _uiState
+                .filter { !it.isLoading }
+                .map { it.radiators }
+                .distinctUntilChanged()
+                .collect { statusNotifier.update(it) }
+        }
+    }
+
+    /** Called when the user grants the notification permission, so the icon shows without waiting. */
+    fun onNotificationPermissionGranted() {
+        val state = _uiState.value
+        if (!state.isLoading) statusNotifier.update(state.radiators)
+    }
+
+    /** Called when the user signs out: the status icon no longer reflects an account. */
+    fun onSignOut() {
+        statusNotifier.clear()
+    }
 
     /** Serializes loads, so a refresh asked by the user never overlaps an automatic one. */
     private val loadMutex = Mutex()
@@ -217,7 +245,11 @@ class RadiatorsViewModel(
             viewModelFactory {
                 initializer {
                     val container = (checkNotNull(this[APPLICATION_KEY]) as RadiatorApplication).container
-                    RadiatorsViewModel(container.radiatorRepository, container.radiatorController)
+                    RadiatorsViewModel(
+                        container.radiatorRepository,
+                        container.radiatorController,
+                        container.radiatorStatusNotifier,
+                    )
                 }
             }
     }

@@ -8,6 +8,7 @@ import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +36,7 @@ class RadiatorsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeRadiatorRepository()
     private val controller = FakeRadiatorController()
+    private val notifier = FakeStatusNotifier()
     private val salon =
         Radiator(
             id = "io://g/1#1",
@@ -56,7 +58,7 @@ class RadiatorsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = RadiatorsViewModel(repository, controller, refreshInterval = 60.seconds)
+    private fun createViewModel() = RadiatorsViewModel(repository, controller, notifier, refreshInterval = 60.seconds)
 
     @Test
     fun `starts loading and shows the radiators of the first answer`() =
@@ -274,6 +276,39 @@ class RadiatorsViewModelTest {
         assertEquals(listOf("Chambre", "Cuisine", "Bureau", "Salon", "Cave", "Entrée"), ordered.map { it.title })
     }
 
+    @Test
+    fun `the status icon follows loads and confirmed commands, but not the loading state`() =
+        runTest(dispatcher) {
+            repository.results += RadiatorsResult.Success(listOf(salon))
+            val viewModel = createViewModel()
+            runCurrent()
+            assertEquals(emptyList<List<Radiator>>(), notifier.updates)
+
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(listOf(listOf(salon)), notifier.updates)
+
+            viewModel.setPower(salon.id, on = false)
+            runCurrent()
+            assertEquals(
+                OperatingState.OFF,
+                notifier.updates
+                    .last()
+                    .single()
+                    .operatingState,
+            )
+        }
+
+    @Test
+    fun `signing out removes the status icon`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+
+            viewModel.onSignOut()
+
+            assertEquals(1, notifier.clears)
+        }
+
     private class FakeRadiatorRepository : RadiatorRepository {
         val results = ArrayDeque<RadiatorsResult>()
         var pending: CompletableDeferred<RadiatorsResult>? = null
@@ -304,6 +339,19 @@ class RadiatorsViewModelTest {
         ): CommandResult {
             sent += "setpoint $radiatorId $celsius"
             return answers.removeFirstOrNull()?.await() ?: CommandResult.Success
+        }
+    }
+
+    private class FakeStatusNotifier : RadiatorStatusNotifier {
+        val updates = mutableListOf<List<Radiator>>()
+        var clears = 0
+
+        override fun update(radiators: List<Radiator>) {
+            updates += radiators
+        }
+
+        override fun clear() {
+            clears++
         }
     }
 }
