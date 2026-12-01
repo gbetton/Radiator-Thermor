@@ -11,6 +11,8 @@ upgrade, which can break features) needs a GitHub issue. Other changes (refactor
 tests) may be made without an issue: skip the issue-related steps below.
 
 1. If there is an issue, read it live with `gh issue view <n>`. Never save issues to local files: they can change.
+   When you create one with `gh issue create`, follow the sections of the matching template in
+   `.github/ISSUE_TEMPLATE/` and add it to the "Radiateur" project: `gh` does not apply issue forms.
 2. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
    (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
 3. Make small, focused commits. Each one must build and pass the checks on its own; with an issue, its message
