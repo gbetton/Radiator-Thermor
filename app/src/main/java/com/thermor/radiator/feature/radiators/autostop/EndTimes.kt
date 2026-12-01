@@ -29,3 +29,24 @@ fun nextStopAfter(
     val today = now.with(endTime).withSecond(0).withNano(0)
     return if (today.isAfter(now)) today else today.plusDays(1)
 }
+
+/** Whether [endTime] is still to come today. */
+fun isUpcoming(
+    endTime: LocalTime,
+    now: ZonedDateTime,
+): Boolean = endTime.isAfter(now.toLocalTime())
+
+/**
+ * End time given to a radiator turned on after its end time: 30 minutes from [now], rounded to the nearest
+ * half hour, for example 23:12 gives 23:30 and 23:30 gives 00:00.
+ */
+fun endTimeSoonAfter(now: ZonedDateTime): LocalTime {
+    val target = now.toLocalTime().plusMinutes(DELAY_MINUTES)
+    val minutesOfDay = target.hour * MINUTES_PER_HOUR + target.minute
+    val rounded = (minutesOfDay + HALF_HOUR / 2) / HALF_HOUR * HALF_HOUR
+    return LocalTime.MIDNIGHT.plusMinutes(rounded.toLong())
+}
+
+private const val DELAY_MINUTES = 30L
+private const val HALF_HOUR = 30
+private const val MINUTES_PER_HOUR = 60

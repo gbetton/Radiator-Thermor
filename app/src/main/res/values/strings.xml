@@ -80,4 +80,9 @@
     <string name="settings_refresh_interval_15_minutes">Toutes les 15 minutes</string>
     <string name="settings_refresh_interval_30_minutes">Toutes les 30 minutes</string>
     <string name="settings_refresh_interval_1_hour">Toutes les heures</string>
+    <string name="autostop_channel_name">Arrêts automatiques</string>
+    <string name="autostop_channel_description">Prévient quand un radiateur n’a pas pu être éteint à son heure de fin.</string>
+    <string name="autostop_failed_title">%1$s toujours allumé</string>
+    <string name="autostop_failed_text">L’arrêt de %1$s a échoué.</string>
+    <string name="autostop_running">Arrêt automatique en cours</string>
 </resources>
