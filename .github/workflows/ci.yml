@@ -102,7 +102,8 @@ jobs:
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          # API 37 images are published as android-37.0.
+          api-level: '37.0'
           arch: x86_64
           target: google_apis
           disable-animations: true
