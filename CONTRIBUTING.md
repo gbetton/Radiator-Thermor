@@ -1,10 +1,15 @@
 # Contributing
 
-Every change starts from a GitHub issue and goes through a pull request. Nobody works directly on `main`.
+Every change goes through a pull request. Nobody works directly on `main`.
+
+A change that affects features (user-visible behavior of the app, a bug fix, or a dependency or toolchain upgrade,
+which can break features) starts from a GitHub issue. Other changes (refactoring, tooling, documentation, tests) may
+skip the issue: a pull request that explains the
+change is enough. Create an issue anyway when the change needs discussion or approval before work starts.
 
 ## Workflow
 
-1. Pick or create an issue that describes the change.
+1. For a feature, a bug fix or an upgrade, pick or create an issue that describes the change.
 2. Create a branch for it from an up-to-date `main` (see [Branches](#branches)).
 3. Make small, focused commits (see [Commits](#commits)).
 4. Run the local checks:
@@ -19,11 +24,12 @@ Every change starts from a GitHub issue and goes through a pull request. Nobody 
 
 ## Branches
 
-- **One branch per issue.** Create it from the current integration branch, `main`.
+- **One branch per issue** (or per change, when it has no issue). Create it from the current integration branch, `main`.
 - **Never commit directly to `main`.** `main` only changes through merged pull requests.
-- **Name:** `<type>/<issue-number>-<short-description>`, in lowercase kebab-case.
+- **Name:** `<type>/<issue-number>-<short-description>`, or `<type>/<short-description>` when there is no issue,
+  in lowercase kebab-case.
   - `type` is one of `feature`, `fix`, `chore`, `docs`, `refactor`, `test`.
-  - Examples: `feature/2-cozytouch-login`, `fix/14-crash-on-empty-list`, `chore/1-project-setup`.
+  - Examples: `feature/2-cozytouch-login`, `fix/14-crash-on-empty-list`, `refactor/extract-http-client`.
 - **Keep it short-lived.** Aim to merge within a few days. Split large issues into several pull requests.
 - **Keep it in sync.** Rebase on `main` regularly, and always before asking for review:
   ```sh
@@ -36,12 +42,12 @@ Every change starts from a GitHub issue and goes through a pull request. Nobody 
 
 - **Small and focused:** one logical change per commit. If the message needs "and", consider splitting it.
 - **Functional:** each commit builds and passes the checks, so any commit can be checked out or reverted on its own.
-- **Linked:** every commit message references its issue number.
+- **Linked:** when the change has an issue, every commit message references its number.
 
 Format:
 
 ```
-<Short imperative summary, max 72 characters> (#<issue>)
+<Short imperative summary, max 72 characters> (#<issue>, only when there is one)
 
 Optional body explaining what changed and why, wrapped at 72 characters.
 ```
@@ -52,6 +58,7 @@ Examples:
 Add Cozytouch login form to landing page (#2)
 Store credentials in EncryptedSharedPreferences (#2)
 Fix setpoint shown while radiator is off (#3)
+Rename network helpers for clarity
 ```
 
 Do not commit generated files, build outputs, `local.properties`, keystores or secrets.
@@ -59,7 +66,8 @@ Do not commit generated files, build outputs, `local.properties`, keystores or s
 ## Pull requests
 
 - **Every change goes through a pull request**, targeting `main`.
-- **Link the issue:** put `Closes #<issue>` in the description (or `Refs #<issue>` when the PR only covers part of it).
+- **Link the issue, if any:** put `Closes #<issue>` in the description (or `Refs #<issue>` when the PR only covers part
+  of it). Without an issue, write `None` and explain the motivation under "What changed".
 - **Keep it small and reviewable:** one concern per PR; ideally under about 400 changed lines, excluding generated files.
 - **Describe it clearly:** fill in the [pull request template](.github/pull_request_template.md) with what changed, why, and how to test it.
 - **Merge requirements:**
