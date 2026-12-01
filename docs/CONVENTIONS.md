@@ -9,7 +9,7 @@ These are the defaults for this project. Change them through a pull request that
 | Language | Kotlin only | Standard for modern Android development |
 | UI | Jetpack Compose with Material 3 | Declarative UI, no XML layouts to maintain |
 | Build | Gradle Kotlin DSL with a version catalog (`gradle/libs.versions.toml`) | Typed build scripts and one place for dependency versions |
-| SDK levels | `minSdk 26`, `targetSdk 36`, `compileSdk 37.2` | API 26+ covers almost all active devices and brings `java.time` and adaptive icons. `compileSdk` follows what the AndroidX libraries require; raising `targetSdk` changes runtime behavior, so it is done separately |
+| SDK levels | `minSdk 26`, `targetSdk 37`, `compileSdk 37.2` | API 26+ covers almost all active devices and brings `java.time` and adaptive icons. `compileSdk` follows what the AndroidX libraries require; raising `targetSdk` changes runtime behavior, so it is done separately |
 | Toolchain | Gradle 9, Android Gradle Plugin 9 with built-in Kotlin, Kotlin 2.4 | Current stable versions; outdated versions are upgraded through a dedicated issue |
 | Java toolchain | JDK 17 | Required by the Android Gradle Plugin |
 | Modules | A single `:app` module | Enough for an app of this size; split into modules only when build time or boundaries require it |
