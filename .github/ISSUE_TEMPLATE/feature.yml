@@ -1,0 +1,36 @@
+name: Feature
+description: Add or change a user-visible behavior of the app
+labels: [enhancement]
+projects: ["labot07/1"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences on what the user can do once this is done.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Requested behavior
+      value: "- "
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: "- "
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: Optional. What this issue deliberately does not cover, with links to follow-up issues.
+  - type: markdown
+    attributes:
+      value: >-
+        A `## User interface choices` section is added to the description during implementation: chosen option,
+        rejected alternatives and links to the proposals.

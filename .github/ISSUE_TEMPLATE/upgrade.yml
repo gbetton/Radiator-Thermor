@@ -1,0 +1,39 @@
+name: Upgrade
+description: Upgrade a dependency, the toolchain or a GitHub Action
+labels: [dependencies]
+projects: ["labot07/1"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What to upgrade, from which version to which version.
+      value: |
+        | Component | Current | Target |
+        | --- | --- | --- |
+        |  |  |  |
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What reported it as outdated (CI annotation, build warning, release notes), and what the new version brings.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks
+      description: Breaking changes from the release notes, and which features could be affected.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - The project builds and all checks pass with the new version.
+        - The affected features still work (tested on the emulator).
+    validations:
+      required: true

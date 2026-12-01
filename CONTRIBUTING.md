@@ -9,7 +9,9 @@ change is enough. Create an issue anyway when the change needs discussion or app
 
 ## Workflow
 
-1. For a feature, a bug fix or an upgrade, pick or create an issue that describes the change.
+1. For a feature, a bug fix or an upgrade, pick or create an issue that describes the change. Create it from one of
+   the [issue templates](.github/ISSUE_TEMPLATE) (Feature, Bug or Upgrade): they add the issue to the "Radiateur"
+   project. Blank issues are disabled.
 2. Create a branch for it from an up-to-date `main` (see [Branches](#branches)).
 3. Make small, focused commits (see [Commits](#commits)).
 4. Run the local checks:
