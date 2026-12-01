@@ -100,15 +100,17 @@ fun List<OverkizDevice>.toRadiators(home: OverkizPlace? = null): List<Radiator> 
 private fun OverkizPlace.withSubPlaces(): List<OverkizPlace> = listOf(this) + subPlaces.flatMap { it.withSubPlaces() }
 
 /**
- * Radiators do not all report the same states, so the first one available decides:
- * the on/off state, then the operating mode, then the target heating level.
+ * Whether the radiator is switched on. The operating mode tells it ("standby" is off, any other mode such as
+ * "basic" or "internal" is on), then the target heating level. The on/off state comes last: on Thermor radiators
+ * it follows the heating element, which stops and starts by itself as the room nears the setpoint, so a radiator
+ * that is on would flip between on and off.
  */
 private fun OverkizDevice.operatingState(): OperatingState {
-    val onOff = text(STATE_ON_OFF)
     val mode = text(STATE_OPERATING_MODE) ?: text(STATE_TARGET_HEATING_LEVEL)
+    val onOff = text(STATE_ON_OFF)
     return when {
-        onOff != null -> if (onOff == "on") OperatingState.ON else OperatingState.OFF
         mode != null -> if (mode in OFF_MODES) OperatingState.OFF else OperatingState.ON
+        onOff != null -> if (onOff == "on") OperatingState.ON else OperatingState.OFF
         else -> OperatingState.UNKNOWN
     }
 }

@@ -186,4 +186,29 @@ class OverkizDevicesTest {
         )
         assertNull(radiators.first().measuredTemperature)
     }
+
+    @Test
+    fun `the operating mode decides, not the on-off state that follows the heating element`() {
+        // States of the Chambre radiator when it was on in the Cozytouch app but shown off (issue #37).
+        val radiators =
+            radiators(
+                """
+                [{"deviceURL":"io://g/1#1","label":"Chambre","uiClass":"HeatingSystem",
+                  "states":[{"name":"core:OnOffState","value":"off"},
+                            {"name":"core:OperatingModeState","value":"basic"},
+                            {"name":"io:TargetHeatingLevelState","value":"comfort"}]},
+                 {"deviceURL":"io://g/2#1","label":"Salon","uiClass":"HeatingSystem",
+                  "states":[{"name":"core:OnOffState","value":"on"},
+                            {"name":"core:OperatingModeState","value":"standby"}]},
+                 {"deviceURL":"io://g/3#1","label":"Bureau","uiClass":"HeatingSystem",
+                  "states":[{"name":"core:OnOffState","value":"off"},
+                            {"name":"core:OperatingModeState","value":"internal"}]}]
+                """,
+            ).associate { it.name to it.operatingState }
+
+        assertEquals(
+            mapOf("Chambre" to OperatingState.ON, "Salon" to OperatingState.OFF, "Bureau" to OperatingState.ON),
+            radiators,
+        )
+    }
 }
