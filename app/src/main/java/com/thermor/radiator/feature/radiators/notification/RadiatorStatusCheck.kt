@@ -4,6 +4,7 @@ import com.thermor.radiator.feature.login.data.CredentialStore
 import com.thermor.radiator.feature.login.data.LoginError
 import com.thermor.radiator.feature.login.data.LoginRepository
 import com.thermor.radiator.feature.login.data.LoginResult
+import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
@@ -35,7 +36,11 @@ class RadiatorStatusCheck(
         CLEARED,
     }
 
-    suspend fun run(): Outcome {
+    /**
+     * [confirmedOff] is a radiator the app has just turned off, with the command confirmed: it counts as off
+     * even if Overkiz still reports its earlier state, so the icon follows the stop at once.
+     */
+    suspend fun run(confirmedOff: String? = null): Outcome {
         val first = radiatorRepository.radiators()
         val result =
             if (first == RadiatorsResult.Failure(RadiatorsError.SESSION_EXPIRED)) readAfterSigningIn() else first
@@ -47,7 +52,11 @@ class RadiatorStatusCheck(
             }
 
             is RadiatorsResult.Success -> {
-                notifier.update(result.radiators)
+                notifier.update(
+                    result.radiators.map {
+                        if (it.id == confirmedOff) it.copy(operatingState = OperatingState.OFF) else it
+                    },
+                )
                 Outcome.UPDATED
             }
 

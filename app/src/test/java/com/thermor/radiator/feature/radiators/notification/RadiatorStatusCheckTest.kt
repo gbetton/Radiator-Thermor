@@ -36,6 +36,20 @@ class RadiatorStatusCheckTest {
         }
 
     @Test
+    fun `a radiator just turned off counts as off even if Overkiz still reports it on`() =
+        runTest {
+            val chambre = salon.copy(id = "io://g/2#1", room = "Chambre")
+            repository.results += RadiatorsResult.Success(listOf(salon, chambre))
+
+            check.run(confirmedOff = salon.id)
+
+            assertEquals(
+                listOf(listOf(salon.copy(operatingState = OperatingState.OFF), chambre)),
+                notifier.updates,
+            )
+        }
+
+    @Test
     fun `an expired session signs in again with the remembered credentials`() =
         runTest {
             store.saved = credentials

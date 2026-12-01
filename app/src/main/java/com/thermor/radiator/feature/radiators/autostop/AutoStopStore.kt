@@ -26,6 +26,23 @@ interface AutoStopStore {
 
     /** All scheduled stops, by radiator. */
     fun scheduledStops(): Map<String, Instant>
+
+    /** Name shown for the radiator when its automatic stop fails, saved when the stop is scheduled. */
+    fun title(radiatorId: String): String?
+
+    fun setTitle(
+        radiatorId: String,
+        title: String,
+    )
+
+    /** End time of the radiator's last automatic stop if it failed, or null. */
+    fun failedStop(radiatorId: String): LocalTime?
+
+    /** Records a failed automatic stop, or clears it with null. */
+    fun setFailedStop(
+        radiatorId: String,
+        endTime: LocalTime?,
+    )
 }
 
 /** [AutoStopStore] in shared preferences, so end times and stops survive app restarts. */
@@ -67,8 +84,35 @@ class SharedPreferencesAutoStopStore(
                 }
             }.toMap()
 
+    override fun title(radiatorId: String): String? = preferences.getString(TITLE_PREFIX + radiatorId, null)
+
+    override fun setTitle(
+        radiatorId: String,
+        title: String,
+    ) {
+        preferences.edit { putString(TITLE_PREFIX + radiatorId, title) }
+    }
+
+    override fun failedStop(radiatorId: String): LocalTime? =
+        preferences.getString(FAILED_PREFIX + radiatorId, null)?.let(::parseEndTime)
+
+    override fun setFailedStop(
+        radiatorId: String,
+        endTime: LocalTime?,
+    ) {
+        preferences.edit {
+            if (endTime == null) {
+                remove(FAILED_PREFIX + radiatorId)
+            } else {
+                putString(FAILED_PREFIX + radiatorId, endTime.formatEndTime())
+            }
+        }
+    }
+
     companion object {
         const val PREFERENCES_NAME = "radiator_auto_stops"
+        private const val FAILED_PREFIX = "failed:"
+        private const val TITLE_PREFIX = "title:"
         private const val END_TIME_PREFIX = "end_time:"
         private const val STOP_PREFIX = "stop:"
         private const val NO_STOP = -1L

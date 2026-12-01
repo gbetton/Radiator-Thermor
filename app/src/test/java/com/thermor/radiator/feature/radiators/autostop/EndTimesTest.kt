@@ -39,4 +39,25 @@ class EndTimesTest {
         val beforeChange = ZonedDateTime.of(2026, 10, 25, 1, 0, 0, 0, paris)
         assertEquals(LocalTime.of(23, 0), nextStopAfter(LocalTime.of(23, 0), beforeChange).toLocalTime())
     }
+
+    @Test
+    fun `an end time must still be to come today`() {
+        val now = ZonedDateTime.of(2026, 12, 1, 18, 30, 0, 0, paris)
+        assertEquals(true, isUpcoming(LocalTime.of(23, 0), now))
+        assertEquals(false, isUpcoming(LocalTime.of(18, 30), now))
+        assertEquals(false, isUpcoming(LocalTime.of(7, 0), now))
+    }
+
+    @Test
+    fun `turned on after its end time, a radiator gets 30 minutes from now rounded to the half hour`() {
+        fun at(
+            hour: Int,
+            minute: Int,
+        ) = ZonedDateTime.of(2026, 12, 1, hour, minute, 0, 0, paris)
+
+        assertEquals(LocalTime.of(23, 30), endTimeSoonAfter(at(23, 12)))
+        assertEquals(LocalTime.of(0, 0), endTimeSoonAfter(at(23, 30)))
+        assertEquals(LocalTime.of(0, 0), endTimeSoonAfter(at(23, 15)))
+        assertEquals(LocalTime.of(0, 30), endTimeSoonAfter(at(23, 50)))
+    }
 }

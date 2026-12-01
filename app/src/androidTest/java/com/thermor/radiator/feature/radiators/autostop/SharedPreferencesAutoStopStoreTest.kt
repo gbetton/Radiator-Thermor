@@ -44,4 +44,15 @@ class SharedPreferencesAutoStopStoreTest {
         store.setScheduledStop("io://g/1#1", null)
         assertNull(store.scheduledStop("io://g/1#1"))
     }
+
+    @Test
+    fun failedStopsAreKeptUntilCleared() {
+        SharedPreferencesAutoStopStore(preferences).setFailedStop("io://g/1#1", LocalTime.of(23, 0))
+
+        val reopened = SharedPreferencesAutoStopStore(preferences)
+        assertEquals(LocalTime.of(23, 0), reopened.failedStop("io://g/1#1"))
+
+        reopened.setFailedStop("io://g/1#1", null)
+        assertNull(reopened.failedStop("io://g/1#1"))
+    }
 }
