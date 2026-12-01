@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,6 +96,7 @@ private fun RequestNotificationPermission(onGranted: () -> Unit) {
 /** User actions on the radiator list. */
 data class RadiatorsActions(
     val onRefresh: () -> Unit = {},
+    /** Signs out so the user can sign in again, offered when the session has expired. */
     val onSignOut: () -> Unit = {},
     /** Turns the radiator with the given id on (true) or off (false). */
     val onPowerChange: (String, Boolean) -> Unit = { _, _ -> },
@@ -112,16 +112,19 @@ fun RadiatorsScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // Keeps the height the row had with the former sign-out button, so the list does not move up.
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = TITLE_ROW_MIN_HEIGHT)
+                    .padding(start = 24.dp, end = 24.dp, top = 8.dp),
+            contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 text = stringResource(R.string.radiators_title),
                 style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = actions.onSignOut) { Text(text = stringResource(R.string.radiators_sign_out)) }
         }
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
@@ -255,3 +258,6 @@ private fun RadiatorsScreenPreview() {
         }
     }
 }
+
+/** 8 dp of top padding plus the 48 dp touch target of the former sign-out button. */
+private val TITLE_ROW_MIN_HEIGHT = 56.dp

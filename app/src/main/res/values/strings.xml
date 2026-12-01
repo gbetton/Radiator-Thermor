@@ -15,7 +15,6 @@
     <string name="login_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
 
     <string name="radiators_title">Radiateurs</string>
-    <string name="radiators_sign_out">Déconnexion</string>
     <string name="radiators_state_on">Allumé</string>
     <string name="radiators_state_off">Éteint</string>
     <string name="radiators_state_unknown">État inconnu</string>
