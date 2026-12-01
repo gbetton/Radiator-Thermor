@@ -11,6 +11,7 @@ import com.thermor.radiator.feature.login.data.Credentials
 import com.thermor.radiator.feature.login.data.LoginError
 import com.thermor.radiator.feature.login.data.LoginRepository
 import com.thermor.radiator.feature.login.data.LoginResult
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +43,7 @@ data class LoginUiState(
 class LoginViewModel(
     private val loginRepository: LoginRepository,
     private val credentialStore: CredentialStore,
+    private val statusScheduler: RadiatorStatusScheduler,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -98,6 +100,8 @@ class LoginViewModel(
     }
 
     fun deleteSavedCredentials() {
+        // Without saved credentials, the background check cannot sign in anymore.
+        statusScheduler.stop()
         viewModelScope.launch {
             withContext(ioDispatcher) { credentialStore.clear() }
             _uiState.update {
@@ -107,6 +111,7 @@ class LoginViewModel(
     }
 
     fun signOut() {
+        statusScheduler.stop()
         _uiState.update { state ->
             state.copy(
                 signedInAs = null,
@@ -122,6 +127,8 @@ class LoginViewModel(
         withContext(ioDispatcher) {
             if (remember) credentialStore.save(credentials) else credentialStore.clear()
         }
+        // The background status check signs in again by itself, so it needs remembered credentials.
+        if (remember) statusScheduler.start() else statusScheduler.stop()
         _uiState.update {
             it.copy(
                 isLoading = false,
@@ -137,7 +144,11 @@ class LoginViewModel(
             viewModelFactory {
                 initializer {
                     val container = (checkNotNull(this[APPLICATION_KEY]) as RadiatorApplication).container
-                    LoginViewModel(container.loginRepository, container.credentialStore)
+                    LoginViewModel(
+                        container.loginRepository,
+                        container.credentialStore,
+                        container.radiatorStatusScheduler,
+                    )
                 }
             }
     }

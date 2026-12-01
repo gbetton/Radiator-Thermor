@@ -18,6 +18,7 @@ These are the defaults for this project. Change them through a pull request that
 | Networking | OkHttp with kotlinx.serialization; coroutines for asynchronous work | Small, well-known libraries; MockWebServer tests the HTTP flows on the JVM |
 | Dependency injection | Manual: `AppContainer`, held by `RadiatorApplication`, and `ViewModel` factories | Enough for a single-module app; no framework or code generation to maintain |
 | Secret storage | Values encrypted with an AES-GCM key from the Android Keystore (`KeystoreStringCipher`) | AndroidX `EncryptedSharedPreferences` is deprecated; the key never leaves the Keystore |
+| Background work | WorkManager periodic work (every 15 minutes, the shortest period Android allows) | Survives app restarts and device reboots and respects battery limits; used for the status bar icon |
 | Tests | JUnit 4 for unit tests; AndroidX Test + Compose UI Test for instrumented tests | The default, well-supported Android test stack |
 
 ## Code style

@@ -23,6 +23,7 @@ import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import com.thermor.radiator.ui.theme.RadiatorTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -45,7 +46,7 @@ class RadiatorAppTest {
 
     @Test
     fun signingInShowsTheRadiatorsAndSigningOutReturnsToLogin() {
-        val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore())
+        val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
         val radiatorsViewModel = RadiatorsViewModel(OneRadiatorRepository(), NoOpController(), notifier)
         composeRule.setContent {
             RadiatorTheme {
@@ -103,5 +104,11 @@ class RadiatorAppTest {
         override fun clear() {
             clears++
         }
+    }
+
+    private class NoOpScheduler : RadiatorStatusScheduler {
+        override fun start() = Unit
+
+        override fun stop() = Unit
     }
 }
