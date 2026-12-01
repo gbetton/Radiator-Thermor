@@ -60,7 +60,7 @@ Reports are written to `build/reports/` (detekt) and `app/build/reports/` (lint,
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on every push to `main`:
 
 1. Formatting (`spotlessCheck`), detekt, Android Lint, unit tests, the debug build and an unsigned release build.
-2. Instrumented tests on an API 34 emulator.
+2. Instrumented tests on an API 37 emulator.
 
 Both jobs must pass before a pull request can be merged.
 
