@@ -1,5 +1,6 @@
 package com.thermor.radiator
 
+import android.Manifest
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import com.thermor.radiator.feature.login.LoginViewModel
 import com.thermor.radiator.feature.login.data.CredentialStore
 import com.thermor.radiator.feature.login.data.Credentials
@@ -20,7 +22,9 @@ import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
+import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import com.thermor.radiator.ui.theme.RadiatorTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,12 +35,18 @@ class RadiatorAppTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    // Granted up front so the system permission dialog does not cover the screen under test.
+    @get:Rule
+    val notificationPermission: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
+    private val notifier = RecordingNotifier()
+
     private fun text(id: Int) = composeRule.activity.getString(id)
 
     @Test
     fun signingInShowsTheRadiatorsAndSigningOutReturnsToLogin() {
         val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore())
-        val radiatorsViewModel = RadiatorsViewModel(OneRadiatorRepository(), NoOpController())
+        val radiatorsViewModel = RadiatorsViewModel(OneRadiatorRepository(), NoOpController(), notifier)
         composeRule.setContent {
             RadiatorTheme {
                 RadiatorApp(loginViewModel = loginViewModel, radiatorsViewModel = { radiatorsViewModel })
@@ -53,6 +63,7 @@ class RadiatorAppTest {
         composeRule.onNodeWithText(text(R.string.radiators_sign_out)).performClick()
 
         composeRule.onNodeWithText(text(R.string.login_title)).assertIsDisplayed()
+        assertEquals("the status icon is removed on sign out", 1, notifier.clears)
     }
 
     private class AcceptingLoginRepository : LoginRepository {
@@ -82,5 +93,15 @@ class RadiatorAppTest {
             radiatorId: String,
             celsius: Double,
         ) = CommandResult.Success
+    }
+
+    private class RecordingNotifier : RadiatorStatusNotifier {
+        var clears = 0
+
+        override fun update(radiators: List<Radiator>) = Unit
+
+        override fun clear() {
+            clears++
+        }
     }
 }

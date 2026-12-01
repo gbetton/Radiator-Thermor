@@ -25,10 +25,14 @@ fun RadiatorApp(
     if (account == null) {
         LoginRoute(modifier = modifier, viewModel = loginViewModel)
     } else {
+        val viewModel = radiatorsViewModel(account)
         RadiatorsRoute(
-            onSignOut = loginViewModel::signOut,
+            onSignOut = {
+                viewModel.onSignOut()
+                loginViewModel.signOut()
+            },
             modifier = modifier,
-            viewModel = radiatorsViewModel(account),
+            viewModel = viewModel,
         )
     }
 }
