@@ -40,4 +40,10 @@
     <string name="radiators_command_error_service_unavailable">Le serveur est indisponible. La commande n’a pas été envoyée.</string>
     <string name="radiators_command_error_rejected">Le radiateur n’a pas pu exécuter la commande. Il est peut-être injoignable.</string>
     <string name="radiators_command_error_no_confirmation">Le radiateur n’a pas confirmé la commande. Vérifiez son état avant de réessayer.</string>
+    <string name="radiators_on_channel_name">Radiateurs allumés</string>
+    <string name="radiators_on_channel_description">Indique dans la barre d’état qu’au moins un radiateur chauffe.</string>
+    <plurals name="radiators_on_notification_title">
+        <item quantity="one">%d radiateur allumé</item>
+        <item quantity="other">%d radiateurs allumés</item>
+    </plurals>
 </resources>
