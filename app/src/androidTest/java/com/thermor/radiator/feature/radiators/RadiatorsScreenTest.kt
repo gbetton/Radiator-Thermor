@@ -64,6 +64,8 @@ class RadiatorsScreenTest {
         )
 
         composeRule.onNodeWithText("Salon").assertIsDisplayed()
+        // The sign-out button was removed from the top bar (#41).
+        composeRule.onNodeWithText("Déconnexion").assertDoesNotExist()
         composeRule.onNodeWithText(temperature(19.5)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.radiators_state_on)).assertIsDisplayed()
         composeRule.onNodeWithText(temperature(21.0)).assertIsDisplayed()

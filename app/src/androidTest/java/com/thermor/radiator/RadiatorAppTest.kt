@@ -21,6 +21,7 @@ import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.feature.radiators.data.RadiatorController
 import com.thermor.radiator.feature.radiators.data.RadiatorRepository
+import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.feature.radiators.data.RadiatorsResult
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
@@ -30,7 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Signing in shows the radiator list, and signing out goes back to the landing page. */
+/** Signing in shows the radiator list, and signing in again after the session expired goes back to the landing page. */
 @RunWith(AndroidJUnit4::class)
 class RadiatorAppTest {
     @get:Rule
@@ -44,10 +45,9 @@ class RadiatorAppTest {
 
     private fun text(id: Int) = composeRule.activity.getString(id)
 
-    @Test
-    fun signingInShowsTheRadiatorsAndSigningOutReturnsToLogin() {
+    private fun signIn(repository: RadiatorRepository) {
         val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
-        val radiatorsViewModel = RadiatorsViewModel(OneRadiatorRepository(), NoOpController(), notifier)
+        val radiatorsViewModel = RadiatorsViewModel(repository, NoOpController(), notifier)
         composeRule.setContent {
             RadiatorTheme {
                 RadiatorApp(loginViewModel = loginViewModel, radiatorsViewModel = { radiatorsViewModel })
@@ -57,11 +57,24 @@ class RadiatorAppTest {
         composeRule.onNodeWithText(text(R.string.login_username)).performTextInput("jane@example.com")
         composeRule.onNodeWithText(text(R.string.login_password)).performTextInput("s3cret")
         composeRule.onNodeWithText(text(R.string.login_submit)).performClick()
+    }
+
+    @Test
+    fun signingInShowsTheRadiators() {
+        signIn(OneRadiatorRepository())
 
         composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithText(text(R.string.radiators_title)).assertIsDisplayed()
+    }
 
-        composeRule.onNodeWithText(text(R.string.radiators_sign_out)).performClick()
+    @Test
+    fun signingInAgainAfterTheSessionExpiredReturnsToLogin() {
+        signIn(ExpiredSessionRepository())
+
+        composeRule.waitUntil {
+            composeRule.onAllNodesWithText(text(R.string.radiators_sign_in_again)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(text(R.string.radiators_sign_in_again)).performClick()
 
         composeRule.onNodeWithText(text(R.string.login_title)).assertIsDisplayed()
         assertEquals("the status icon is removed on sign out", 1, notifier.clears)
@@ -82,6 +95,10 @@ class RadiatorAppTest {
     private class OneRadiatorRepository : RadiatorRepository {
         override suspend fun radiators() =
             RadiatorsResult.Success(listOf(Radiator("io://g/1#1", "Salon", 20.0, OperatingState.ON, 21.0)))
+    }
+
+    private class ExpiredSessionRepository : RadiatorRepository {
+        override suspend fun radiators() = RadiatorsResult.Failure(RadiatorsError.SESSION_EXPIRED)
     }
 
     private class NoOpController : RadiatorController {
