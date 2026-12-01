@@ -22,6 +22,8 @@ import com.thermor.radiator.feature.passwordreset.data.PasswordResetRepository
 import com.thermor.radiator.feature.passwordreset.data.PasswordResetResult
 import com.thermor.radiator.feature.passwordreset.data.ResetToken
 import com.thermor.radiator.feature.radiators.RadiatorsViewModel
+import com.thermor.radiator.feature.radiators.autostop.AutoStopState
+import com.thermor.radiator.feature.radiators.autostop.AutoStops
 import com.thermor.radiator.feature.radiators.data.CommandResult
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
@@ -39,6 +41,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalTime
 
 /** Signing in shows the radiator list, and signing in again after the session expired goes back to the landing page. */
 @RunWith(AndroidJUnit4::class)
@@ -57,7 +60,7 @@ class RadiatorAppTest {
     private val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
 
     private fun setContentSignedOut(repository: RadiatorRepository = OneRadiatorRepository()) {
-        val radiatorsViewModel = RadiatorsViewModel(repository, NoOpController(), notifier)
+        val radiatorsViewModel = RadiatorsViewModel(repository, NoOpController(), notifier, NoAutoStops())
         val settingsViewModel = SettingsViewModel(DefaultIntervalStore(), NoCredentialStore(), NoOpScheduler())
         composeRule.setContent {
             RadiatorTheme {
@@ -200,5 +203,26 @@ class RadiatorAppTest {
         override fun start() = Unit
 
         override fun stop() = Unit
+    }
+
+    private class NoAutoStops : AutoStops {
+        override fun state(radiatorId: String) = AutoStopState(endTime = LocalTime.of(23, 0), scheduled = false)
+
+        override fun clearFailedStop(radiatorId: String) = Unit
+
+        override fun arm(
+            radiatorId: String,
+            title: String,
+        ) = Unit
+
+        override fun disarm(radiatorId: String) = Unit
+
+        override fun setEndTime(
+            radiatorId: String,
+            title: String,
+            endTime: LocalTime,
+        ) = java.time.Duration.ZERO
+
+        override fun shouldAskExactAlarmPermission() = false
     }
 }

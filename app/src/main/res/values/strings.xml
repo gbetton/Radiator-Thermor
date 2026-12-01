@@ -85,4 +85,16 @@
     <string name="autostop_failed_title">%1$s toujours allumé</string>
     <string name="autostop_failed_text">L’arrêt de %1$s a échoué.</string>
     <string name="autostop_running">Arrêt automatique en cours</string>
+    <string name="radiators_end_time_chip">Arrêt à %1$s</string>
+    <string name="radiators_end_time_scheduled">Arrêt automatique à %1$s, programmé. Toucher pour changer l’heure.</string>
+    <string name="radiators_end_time_not_scheduled">Arrêt automatique à %1$s, non programmé. Toucher pour le programmer.</string>
+    <string name="radiators_end_time_title">Heure de fin</string>
+    <string name="radiators_end_time_notice">%1$s restera allumé encore %2$s.</string>
+    <string name="radiators_duration_hours_minutes">%1$d h %2$02d</string>
+    <string name="radiators_duration_hours">%1$d h</string>
+    <string name="radiators_duration_minutes">%1$d min</string>
+    <string name="radiators_end_time_cancel">Annuler</string>
+    <string name="radiators_end_time_confirm">Valider</string>
+    <string name="radiators_end_time_keyboard">Saisir au clavier</string>
+    <string name="radiators_end_time_dial">Choisir sur le cadran</string>
 </resources>

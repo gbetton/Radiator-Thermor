@@ -43,6 +43,9 @@ interface AutoStopStore {
         radiatorId: String,
         endTime: LocalTime?,
     )
+
+    /** Whether the user was already sent to the "Alarms & reminders" settings. */
+    var exactAlarmPermissionAsked: Boolean
 }
 
 /** [AutoStopStore] in shared preferences, so end times and stops survive app restarts. */
@@ -109,9 +112,16 @@ class SharedPreferencesAutoStopStore(
         }
     }
 
+    override var exactAlarmPermissionAsked: Boolean
+        get() = preferences.getBoolean(EXACT_ALARM_ASKED, false)
+        set(value) {
+            preferences.edit { putBoolean(EXACT_ALARM_ASKED, value) }
+        }
+
     companion object {
         const val PREFERENCES_NAME = "radiator_auto_stops"
         private const val FAILED_PREFIX = "failed:"
+        private const val EXACT_ALARM_ASKED = "exact_alarm_asked"
         private const val TITLE_PREFIX = "title:"
         private const val END_TIME_PREFIX = "end_time:"
         private const val STOP_PREFIX = "stop:"

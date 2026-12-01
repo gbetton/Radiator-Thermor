@@ -16,16 +16,16 @@ class AlarmManagerAutoStopScheduler(
 ) : AutoStopScheduler {
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
-    /** Whether stops go off to the minute. Always true before Android 12, where exact alarms need no permission. */
-    fun canScheduleExactAlarms(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+    /** Always true before Android 12, where exact alarms need no permission. */
+    override val isExact: Boolean
+        get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
 
     override fun schedule(
         radiatorId: String,
         at: Instant,
     ) {
         val intent = alarmIntent(radiatorId, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
+        if (isExact) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), intent)
         } else {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), intent)

@@ -18,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -56,7 +57,8 @@ class AutoStopTest {
 
     @Test
     fun `a new end time schedules the stop for that radiator only`() {
-        autoStop.setEndTime(chambre, "Chambre", LocalTime.of(21, 15))
+        // 18:30 now: the radiator stays on 2 h 45 more.
+        assertEquals(Duration.ofMinutes(165), autoStop.setEndTime(chambre, "Chambre", LocalTime.of(21, 15)))
 
         assertEquals(LocalTime.of(21, 15), store.endTime(chambre))
         assertEquals(LocalTime.of(23, 0), store.endTime("io://g/2#1"))
@@ -208,6 +210,29 @@ class AutoStopTest {
             assertEquals(listOf("Chambre 23:00"), reporter.failures)
         }
 
+    @Test
+    fun `the state of a radiator gives its end time, scheduled stop and failed stop`() {
+        autoStop.setEndTime(chambre, "Chambre", LocalTime.of(21, 15))
+        store.failed[chambre] = LocalTime.of(20, 0)
+
+        assertEquals(
+            AutoStopState(LocalTime.of(21, 15), scheduled = true, failedStop = LocalTime.of(20, 0)),
+            autoStop.state(chambre),
+        )
+
+        autoStop.clearFailedStop(chambre)
+        assertNull(autoStop.state(chambre).failedStop)
+    }
+
+    @Test
+    fun `the exact alarm permission is asked for only once, and only when it is missing`() {
+        assertEquals(false, autoStop.shouldAskExactAlarmPermission())
+
+        scheduler.isExact = false
+        assertEquals(true, autoStop.shouldAskExactAlarmPermission())
+        assertEquals(false, autoStop.shouldAskExactAlarmPermission())
+    }
+
     private class FakeStore : AutoStopStore {
         val endTimes = mutableMapOf<String, LocalTime>()
         val stops = mutableMapOf<String, Instant>()
@@ -252,10 +277,13 @@ class AutoStopTest {
         ) {
             if (endTime == null) failed.remove(radiatorId) else failed[radiatorId] = endTime
         }
+
+        override var exactAlarmPermissionAsked = false
     }
 
     private class FakeScheduler : AutoStopScheduler {
         val alarms = mutableMapOf<String, Instant>()
+        override var isExact = true
 
         override fun schedule(
             radiatorId: String,

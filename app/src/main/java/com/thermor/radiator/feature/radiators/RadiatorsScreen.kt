@@ -1,8 +1,12 @@
 package com.thermor.radiator.feature.radiators
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -27,7 +31,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +57,9 @@ import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
 import com.thermor.radiator.feature.radiators.data.inDisplayOrder
 import com.thermor.radiator.ui.theme.RadiatorTheme
+import kotlinx.coroutines.delay
+import java.time.LocalTime
+import kotlin.time.Duration.Companion.seconds
 
 /** Radiator list: connects [RadiatorsScreen] to its [RadiatorsViewModel] and refreshes it while visible. */
 @Composable
@@ -62,11 +71,23 @@ fun RadiatorsRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RequestNotificationPermission(onGranted = viewModel::onNotificationPermissionGranted)
+    if (state.askExactAlarmPermission) {
+        OpenExactAlarmSettings(onOpened = viewModel::onExactAlarmPermissionAsked)
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepRefreshed() }
     }
+    var endTimeNotice by remember { mutableStateOf<EndTimeNotice?>(null) }
+    LaunchedEffect(viewModel) { viewModel.endTimeNotices.collect { endTimeNotice = it } }
+    LaunchedEffect(endTimeNotice) {
+        if (endTimeNotice != null) {
+            delay(END_TIME_NOTICE_DURATION)
+            endTimeNotice = null
+        }
+    }
     RadiatorsScreen(
+        endTimeNotice = endTimeNotice,
         state = state,
         actions =
             RadiatorsActions(
@@ -75,6 +96,7 @@ fun RadiatorsRoute(
                 onOpenSettings = onOpenSettings,
                 onPowerChange = viewModel::setPower,
                 onSetpointStep = viewModel::changeSetpoint,
+                onEndTimeChange = viewModel::setEndTime,
             ),
         modifier = modifier,
     )
@@ -100,6 +122,30 @@ private fun RequestNotificationPermission(onGranted: () -> Unit) {
     }
 }
 
+/**
+ * Opens the "Alarms & reminders" settings of the app, so the user can let automatic stops go off to the
+ * minute (Android 12 and later). Asked once, the first time a stop is scheduled without the permission.
+ */
+@Composable
+private fun OpenExactAlarmSettings(onOpened: () -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.fromParts("package", context.packageName, null),
+                    ),
+                )
+            } catch (_: ActivityNotFoundException) {
+                // Some phones have no such settings page: the stop stays scheduled, only a few minutes less precise.
+            }
+        }
+        onOpened()
+    }
+}
+
 /** User actions on the radiator list. */
 data class RadiatorsActions(
     val onRefresh: () -> Unit = {},
@@ -110,13 +156,27 @@ data class RadiatorsActions(
     val onPowerChange: (String, Boolean) -> Unit = { _, _ -> },
     /** Moves the setpoint of the radiator with the given id by a number of 0.5 °C steps. */
     val onSetpointStep: (String, Int) -> Unit = { _, _ -> },
+    /** Sets the end time of the radiator with the given id, which schedules its automatic stop. */
+    val onEndTimeChange: (String, LocalTime) -> Unit = { _, _ -> },
 )
 
-@OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is still experimental in Material 3.
+/** [endTimeNotice], when set, shows above the card of the radiator whose end time was just changed. */
 @Composable
 fun RadiatorsScreen(
     state: RadiatorsUiState,
     actions: RadiatorsActions,
+    modifier: Modifier = Modifier,
+    endTimeNotice: EndTimeNotice? = null,
+) {
+    RadiatorsContent(state = state, actions = actions, endTimeNotice = endTimeNotice, modifier = modifier)
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is still experimental in Material 3.
+@Composable
+private fun RadiatorsContent(
+    state: RadiatorsUiState,
+    actions: RadiatorsActions,
+    endTimeNotice: EndTimeNotice?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -144,7 +204,7 @@ fun RadiatorsScreen(
             when {
                 state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 state.radiators.isEmpty() -> EmptyOrError(state = state, actions = actions)
-                else -> RadiatorList(state = state, actions = actions)
+                else -> RadiatorList(state = state, actions = actions, endTimeNotice = endTimeNotice)
             }
         }
     }
@@ -154,6 +214,7 @@ fun RadiatorsScreen(
 private fun RadiatorList(
     state: RadiatorsUiState,
     actions: RadiatorsActions,
+    endTimeNotice: EndTimeNotice?,
 ) {
     // Computed again only when the radiators change, not when a command or a draft setpoint changes.
     val ordered = remember(state.radiators) { state.radiators.inDisplayOrder() }
@@ -175,6 +236,9 @@ private fun RadiatorList(
             item { ErrorMessage(error = error, actions = actions) }
         }
         items(ordered, key = { it.id }) { radiator ->
+            if (endTimeNotice?.radiatorId == radiator.id) {
+                EndTimeNoticeCard(notice = endTimeNotice, modifier = Modifier.padding(bottom = 8.dp))
+            }
             RadiatorCard(
                 radiator = radiator,
                 showDeviceName = radiator.room in sharedRooms,
@@ -186,6 +250,10 @@ private fun RadiatorList(
                     ),
                 onPowerChange = { on -> actions.onPowerChange(radiator.id, on) },
                 onSetpointStep = { steps -> actions.onSetpointStep(radiator.id, steps) },
+                endTime = state.endTimes[radiator.id],
+                stopScheduled = radiator.id in state.scheduledStops,
+                failedStop = state.failedStops[radiator.id],
+                onEndTimeChange = { time -> actions.onEndTimeChange(radiator.id, time) },
             )
         }
     }
@@ -272,3 +340,6 @@ private fun RadiatorsScreenPreview() {
         }
     }
 }
+
+/** How long the end time message stays above the radiator card. */
+private val END_TIME_NOTICE_DURATION = 4.seconds

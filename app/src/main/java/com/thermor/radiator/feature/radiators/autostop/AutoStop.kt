@@ -7,6 +7,7 @@ import com.thermor.radiator.feature.radiators.data.CommandError
 import com.thermor.radiator.feature.radiators.data.CommandResult
 import com.thermor.radiator.feature.radiators.data.RadiatorController
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -24,9 +25,26 @@ class AutoStop(
     private val session: RememberedSession,
     private val reporter: AutoStopReporter,
     private val clock: Clock = Clock.systemDefaultZone(),
-) {
+) : AutoStops {
+    override fun state(radiatorId: String): AutoStopState =
+        AutoStopState(
+            endTime = store.endTime(radiatorId),
+            scheduled = store.scheduledStop(radiatorId) != null,
+            failedStop = store.failedStop(radiatorId),
+        )
+
+    override fun clearFailedStop(radiatorId: String) {
+        store.setFailedStop(radiatorId, null)
+    }
+
+    override fun shouldAskExactAlarmPermission(): Boolean {
+        if (scheduler.isExact || store.exactAlarmPermissionAsked) return false
+        store.exactAlarmPermissionAsked = true
+        return true
+    }
+
     /** Schedules a stop of the radiator at its next end time, replacing any earlier one. */
-    fun arm(
+    override fun arm(
         radiatorId: String,
         title: String,
     ) {
@@ -40,18 +58,19 @@ class AutoStop(
     private fun scheduleAt(
         radiatorId: String,
         title: String,
-    ) {
+    ): Instant {
         val at = nextStopAfter(store.endTime(radiatorId), ZonedDateTime.now(clock)).toInstant()
         store.setTitle(radiatorId, title)
         store.setScheduledStop(radiatorId, at)
         scheduler.schedule(radiatorId, at)
+        return at
     }
 
     /**
      * Cancels the radiator's scheduled stop when it is turned off from the app. Its end time goes back to
      * 23:00, as after every stop.
      */
-    fun disarm(radiatorId: String) {
+    override fun disarm(radiatorId: String) {
         store.setScheduledStop(radiatorId, null)
         scheduler.cancel(radiatorId)
         store.setEndTime(radiatorId, DEFAULT_END_TIME)
@@ -61,13 +80,13 @@ class AutoStop(
      * Changes the radiator's end time and schedules a stop at it: later today, or tomorrow when the time has
      * already passed today.
      */
-    fun setEndTime(
+    override fun setEndTime(
         radiatorId: String,
         title: String,
         endTime: LocalTime,
-    ) {
+    ): Duration {
         store.setEndTime(radiatorId, endTime)
-        scheduleAt(radiatorId, title)
+        return Duration.between(Instant.now(clock), scheduleAt(radiatorId, title))
     }
 
     /**
@@ -117,17 +136,59 @@ class AutoStop(
             }
         return CommandResult.Failure(error)
     }
+}
 
-    private fun LoginError.toCommandError(): CommandError =
-        when (this) {
-            LoginError.INVALID_CREDENTIALS -> CommandError.SESSION_EXPIRED
-            LoginError.NETWORK -> CommandError.NETWORK
-            LoginError.TOO_MANY_REQUESTS, LoginError.SERVICE_UNAVAILABLE -> CommandError.SERVICE_UNAVAILABLE
-        }
+private fun LoginError.toCommandError(): CommandError =
+    when (this) {
+        LoginError.INVALID_CREDENTIALS -> CommandError.SESSION_EXPIRED
+        LoginError.NETWORK -> CommandError.NETWORK
+        LoginError.TOO_MANY_REQUESTS, LoginError.SERVICE_UNAVAILABLE -> CommandError.SERVICE_UNAVAILABLE
+    }
+
+/** Automatic stop of one radiator, as the radiator list shows it. */
+data class AutoStopState(
+    /** 23:00 unless the user changed it. */
+    val endTime: LocalTime,
+    /** Whether a stop is scheduled. */
+    val scheduled: Boolean,
+    /** End time of the last automatic stop if it failed, or null. */
+    val failedStop: LocalTime? = null,
+)
+
+/** What the radiator list uses of automatic stops. */
+interface AutoStops {
+    /** The radiator's end time, whether its stop is scheduled, and its last failed stop. */
+    fun state(radiatorId: String): AutoStopState
+
+    /** Forgets the radiator's failed stop, once the user acts on the radiator again. */
+    fun clearFailedStop(radiatorId: String)
+
+    fun arm(
+        radiatorId: String,
+        title: String,
+    )
+
+    fun disarm(radiatorId: String)
+
+    /** A time already passed today stops the radiator tomorrow. Returns how long until the stop. */
+    fun setEndTime(
+        radiatorId: String,
+        title: String,
+        endTime: LocalTime,
+    ): Duration
+
+    /**
+     * True only the first time it is asked while stops cannot go off to the minute: the app then sends the
+     * user to the "Alarms & reminders" settings once.
+     */
+    fun shouldAskExactAlarmPermission(): Boolean
 }
 
 /** Sets and cancels the alarms of automatic stops. */
 interface AutoStopScheduler {
+    /** Whether alarms go off to the minute (exact alarms are allowed). */
+    val isExact: Boolean
+
     fun schedule(
         radiatorId: String,
         at: Instant,
