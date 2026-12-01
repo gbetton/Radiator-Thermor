@@ -22,6 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.text.NumberFormat
+import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class RadiatorsScreenTest {
@@ -74,6 +75,28 @@ class RadiatorsScreenTest {
         composeRule.onNodeWithText(temperature(18.0)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.radiators_state_off)).assertIsDisplayed()
         composeRule.onNodeWithText(temperature(17.0)).assertDoesNotExist()
+    }
+
+    @Test
+    fun temperaturesUseFrenchNumberFormattingOnAFrenchDevice() {
+        val deviceLocale = Locale.getDefault()
+        Locale.setDefault(Locale.FRANCE)
+        try {
+            show(
+                RadiatorsUiState(
+                    isLoading = false,
+                    radiators = listOf(Radiator("io://g/1#1", "Salon", 19.5, OperatingState.ON, 21.0)),
+                ),
+            )
+
+            composeRule.onNodeWithText(text(R.string.radiators_temperature, "19,5")).assertIsDisplayed()
+            composeRule
+                .onNodeWithContentDescription(
+                    text(R.string.radiators_measured_description, text(R.string.radiators_temperature, "19,5")),
+                ).assertExists()
+        } finally {
+            Locale.setDefault(deviceLocale)
+        }
     }
 
     @Test
