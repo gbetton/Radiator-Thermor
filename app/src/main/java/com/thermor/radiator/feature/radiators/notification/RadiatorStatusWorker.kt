@@ -9,6 +9,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.thermor.radiator.RadiatorApplication
+import com.thermor.radiator.feature.settings.data.RefreshIntervalStore
 import java.util.concurrent.TimeUnit
 
 /** Runs a [RadiatorStatusCheck] in the background. */
@@ -25,26 +26,29 @@ class RadiatorStatusWorker(
 
 /** Starts and stops the background status check. */
 interface RadiatorStatusScheduler {
+    /** Starts the check, or moves a running check to the interval saved in the settings. */
     fun start()
 
     fun stop()
 }
 
 /**
- * Checks the radiators every 15 minutes, the shortest period Android allows for background work, while
- * a network is available. WorkManager keeps the schedule across app restarts and device reboots.
+ * Checks the radiators at the interval chosen in the settings, while a network is available. WorkManager
+ * keeps the schedule across app restarts and device reboots.
  */
 class WorkManagerRadiatorStatusScheduler(
     private val context: Context,
+    private val intervalStore: RefreshIntervalStore,
 ) : RadiatorStatusScheduler {
     override fun start() {
         val request =
-            PeriodicWorkRequestBuilder<RadiatorStatusWorker>(CHECK_PERIOD_MINUTES, TimeUnit.MINUTES)
+            PeriodicWorkRequestBuilder<RadiatorStatusWorker>(intervalStore.load().minutes, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
+        // UPDATE applies a new interval to a running check without resetting it.
         WorkManager
             .getInstance(context)
-            .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     override fun stop() {
@@ -53,6 +57,5 @@ class WorkManagerRadiatorStatusScheduler(
 
     private companion object {
         const val WORK_NAME = "radiator-status-check"
-        const val CHECK_PERIOD_MINUTES = 15L
     }
 }

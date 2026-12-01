@@ -16,6 +16,8 @@ import com.thermor.radiator.feature.radiators.notification.RadiatorStatusCheck
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import com.thermor.radiator.feature.radiators.notification.WorkManagerRadiatorStatusScheduler
+import com.thermor.radiator.feature.settings.data.RefreshIntervalStore
+import com.thermor.radiator.feature.settings.data.SharedPreferencesRefreshIntervalStore
 import okhttp3.OkHttpClient
 
 /** Creates the app's long-lived dependencies (manual dependency injection). */
@@ -39,7 +41,15 @@ class AppContainer(
         RadiatorStatusCheck(radiatorRepository, loginRepository, credentialStore, radiatorStatusNotifier)
     }
 
-    val radiatorStatusScheduler: RadiatorStatusScheduler by lazy { WorkManagerRadiatorStatusScheduler(context) }
+    val refreshIntervalStore: RefreshIntervalStore by lazy {
+        SharedPreferencesRefreshIntervalStore(
+            context.getSharedPreferences(SharedPreferencesRefreshIntervalStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+        )
+    }
+
+    val radiatorStatusScheduler: RadiatorStatusScheduler by lazy {
+        WorkManagerRadiatorStatusScheduler(context, refreshIntervalStore)
+    }
 
     val credentialStore: CredentialStore by lazy {
         EncryptedCredentialStore(
