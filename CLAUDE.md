@@ -15,8 +15,10 @@ tests) may be made without an issue: skip the issue-related steps below.
    `.github/ISSUE_TEMPLATE/` and add it to the "Radiateur" project: `gh` does not apply issue forms.
 2. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
    (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
-3. Make small, focused commits. Each one must build and pass the checks on its own; with an issue, its message
-   must end its summary line with `(#<n>)`.
+3. Make small, focused commits. Each one must build and pass the checks on its own. Its message follows
+   [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in CONTRIBUTING.md:
+   `<type>[(<scope>)][!]: <description>` (`feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`...),
+   and with an issue, its summary line ends with `(#<n>)`.
 4. Before each commit, run:
    ```sh
    ./gradlew spotlessApply

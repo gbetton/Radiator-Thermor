@@ -44,23 +44,52 @@ change is enough. Create an issue anyway when the change needs discussion or app
 
 - **Small and focused:** one logical change per commit. If the message needs "and", consider splitting it.
 - **Functional:** each commit builds and passes the checks, so any commit can be checked out or reverted on its own.
+- **Conventional:** every commit message follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
 - **Linked:** when the change has an issue, every commit message references its number.
 
 Format:
 
 ```
-<Short imperative summary, max 72 characters> (#<issue>, only when there is one)
+<type>[(<scope>)][!]: <description> (#<issue>, only when there is one)
 
-Optional body explaining what changed and why, wrapped at 72 characters.
+[Optional body explaining what changed and why, wrapped at 72 characters.]
+
+[Optional footers, e.g. BREAKING CHANGE: <what breaks>]
 ```
+
+- **Type** (required, lowercase):
+
+  | Type | Use for |
+  | --- | --- |
+  | `feat` | a new feature or a change to one |
+  | `fix` | a bug fix |
+  | `docs` | documentation only |
+  | `style` | formatting, no change in behavior |
+  | `refactor` | code change that neither fixes a bug nor adds a feature |
+  | `perf` | performance improvement |
+  | `test` | adding or fixing tests |
+  | `build` | build system, Gradle, dependencies and toolchain upgrades |
+  | `ci` | GitHub Actions workflows |
+  | `chore` | other maintenance that touches neither the app nor its tests |
+  | `revert` | reverting an earlier commit |
+
+- **Scope** (optional, lowercase): the feature or area changed, e.g. `login`, `radiators`, `theme`, `deps`.
+- **Description** (required): imperative mood, starts with a lowercase letter, no final period; the whole summary line
+  stays under 72 characters, including the issue reference.
+- **Breaking change:** add `!` before the colon and/or a `BREAKING CHANGE: <description>` footer, for example when an
+  upgrade drops support for an Android version or erases stored data.
+- **Footers** follow the [git trailer](https://git-scm.com/docs/git-interpret-trailers) format (`Token: value`), such as
+  `Co-Authored-By:` or `Refs: #12`.
 
 Examples:
 
 ```
-Add Cozytouch login form to landing page (#2)
-Store credentials in EncryptedSharedPreferences (#2)
-Fix setpoint shown while radiator is off (#3)
-Rename network helpers for clarity
+feat(login): add Cozytouch login form to landing page (#2)
+feat(login): store credentials encrypted with the Android Keystore (#2)
+fix(radiators): hide setpoint while radiator is off (#3)
+build(deps): upgrade Kotlin to 2.4 (#9)
+refactor(core): rename network helpers for clarity
+docs: describe the issue templates
 ```
 
 Do not commit generated files, build outputs, `local.properties`, keystores or secrets.
