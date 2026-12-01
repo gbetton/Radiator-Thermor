@@ -45,6 +45,8 @@ change is enough. Create an issue anyway when the change needs discussion or app
 - **Small and focused:** one logical change per commit. If the message needs "and", consider splitting it.
 - **Functional:** each commit builds and passes the checks, so any commit can be checked out or reverted on its own.
 - **Conventional:** every commit message follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
+  CI checks the summary line of every commit in a pull request; run the same check locally with
+  `scripts/check-commit-messages.sh origin/main HEAD`.
 - **Linked:** when the change has an issue, every commit message references its number.
 
 Format:
