@@ -1,11 +1,10 @@
 package com.thermor.radiator.feature.settings
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.thermor.radiator.RadiatorApplication
+import com.thermor.radiator.appContainer
 import com.thermor.radiator.feature.login.data.CredentialStore
 import com.thermor.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import com.thermor.radiator.feature.settings.data.RefreshInterval
@@ -59,7 +58,7 @@ class SettingsViewModel(
         val Factory =
             viewModelFactory {
                 initializer {
-                    val container = (checkNotNull(this[APPLICATION_KEY]) as RadiatorApplication).container
+                    val container = appContainer()
                     SettingsViewModel(
                         container.refreshIntervalStore,
                         container.credentialStore,
