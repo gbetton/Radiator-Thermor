@@ -85,14 +85,14 @@ class PasswordResetViewModel(
             _uiState.update { it.copy(emailMissing = true) }
             return
         }
-        run({ repository.requestCode(email) }) {
+        submit({ repository.requestCode(email) }) {
             _uiState.update { state -> state.copy(step = PasswordResetStep.CODE, email = email, code = "") }
         }
     }
 
     /** Sends a new code to the same address, from the code step. */
     fun resendCode() {
-        run({ repository.requestCode(_uiState.value.email) }) {
+        submit({ repository.requestCode(_uiState.value.email) }) {
             _uiState.update { it.copy(code = "", codeResent = true) }
         }
     }
@@ -100,12 +100,13 @@ class PasswordResetViewModel(
     /** Checks the code, then moves to the new password step. */
     fun validateCode() {
         val state = _uiState.value
-        val code = state.code.trim()
+        // onCodeChange() already keeps only the digits.
+        val code = state.code
         if (code.isEmpty()) {
             _uiState.update { it.copy(codeMissing = true) }
             return
         }
-        run({ repository.validateCode(state.email, code) }) { token ->
+        submit({ repository.validateCode(state.email, code) }) { token ->
             resetToken = token
             _uiState.update { it.copy(step = PasswordResetStep.NEW_PASSWORD, codeResent = false) }
         }
@@ -121,13 +122,13 @@ class PasswordResetViewModel(
             _uiState.update { it.copy(passwordMissing = passwordMissing, passwordsDiffer = passwordsDiffer) }
             return
         }
-        run({ repository.updatePassword(token, state.password) }) {
+        submit({ repository.updatePassword(token, state.password) }) {
             _uiState.update { it.copy(isDone = true, password = "", confirmation = "") }
         }
     }
 
     /** Runs [call] unless one is already running, shows its error, or hands its value to [onSuccess]. */
-    private fun <T> run(
+    private fun <T> submit(
         call: suspend () -> PasswordResetResult<T>,
         onSuccess: (T) -> Unit,
     ) {
