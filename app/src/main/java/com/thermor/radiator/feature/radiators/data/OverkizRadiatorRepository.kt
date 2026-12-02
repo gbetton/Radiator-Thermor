@@ -1,11 +1,14 @@
 package com.thermor.radiator.feature.radiators.data
 
+import com.thermor.radiator.core.network.ApiJson
+import com.thermor.radiator.core.network.HttpStatus
 import com.thermor.radiator.core.network.OVERKIZ_API_URL
+import com.thermor.radiator.core.network.parseOrNull
+import com.thermor.radiator.core.network.resolveOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -24,12 +27,11 @@ class OverkizRadiatorRepository(
 ) : RadiatorRepository {
     override suspend fun radiators(): RadiatorsResult =
         withContext(ioDispatcher) {
-            val url = requireNotNull(overkizApiUrl.resolve("setup/devices")) { "Invalid Overkiz URL" }
             try {
                 val home = home()
-                client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                get("setup/devices").use { response ->
                     when {
-                        response.code == HTTP_UNAUTHORIZED -> {
+                        response.code == HttpStatus.UNAUTHORIZED -> {
                             RadiatorsResult.Failure(RadiatorsError.SESSION_EXPIRED)
                         }
 
@@ -38,7 +40,7 @@ class OverkizRadiatorRepository(
                         }
 
                         else -> {
-                            val devices = json.decodeFromString<List<OverkizDevice>>(response.body.string())
+                            val devices = ApiJson.decodeFromString<List<OverkizDevice>>(response.body.string())
                             RadiatorsResult.Success(devices.toRadiators(home))
                         }
                     }
@@ -56,23 +58,11 @@ class OverkizRadiatorRepository(
      * Reads the home and its rooms, used to show the room of each radiator. Rooms are a convenience:
      * if they cannot be read, the radiators are still shown, with their device names.
      */
-    private fun home(): OverkizPlace? {
-        val url = requireNotNull(overkizApiUrl.resolve("setup/places")) { "Invalid Overkiz URL" }
-        return client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) return@use null
-            try {
-                json.decodeFromString<OverkizPlace>(response.body.string())
-            } catch (_: SerializationException) {
-                null
-            } catch (_: IllegalArgumentException) {
-                null
-            }
+    private fun home(): OverkizPlace? =
+        get("setup/places").use { response ->
+            if (response.isSuccessful) response.parseOrNull<OverkizPlace>() else null
         }
-    }
 
-    companion object {
-        private const val HTTP_UNAUTHORIZED = 401
-
-        private val json = Json { ignoreUnknownKeys = true }
-    }
+    private fun get(path: String) =
+        client.newCall(Request.Builder().url(overkizApiUrl.resolveOrThrow(path)).build()).execute()
 }

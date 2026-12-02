@@ -2,14 +2,15 @@ package com.thermor.radiator.feature.login.data
 
 import com.thermor.radiator.core.network.ATLANTIC_API_URL
 import com.thermor.radiator.core.network.COZYTOUCH_CLIENT_CREDENTIALS
+import com.thermor.radiator.core.network.HttpStatus
 import com.thermor.radiator.core.network.OVERKIZ_API_URL
+import com.thermor.radiator.core.network.parseOrNull
+import com.thermor.radiator.core.network.resolveOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -63,7 +64,7 @@ class OverkizLoginRepository(
                 .build()
         return client.newCall(request).execute().use { response ->
             failOnTransientError(response)
-            val token = response.parse<TokenResponse>()
+            val token = response.parseOrNull<TokenResponse>()
             val accessToken = token?.accessToken
             when {
                 token?.error == INVALID_GRANT -> throw LoginException(LoginError.INVALID_CREDENTIALS)
@@ -102,13 +103,13 @@ class OverkizLoginRepository(
                 .build()
         client.newCall(request).execute().use { response ->
             when (response.code) {
-                HTTP_OK -> {
-                    if (response.parse<OverkizLoginResponse>()?.success != true) {
+                HttpStatus.OK -> {
+                    if (response.parseOrNull<OverkizLoginResponse>()?.success != true) {
                         throw LoginException(LoginError.INVALID_CREDENTIALS)
                     }
                 }
 
-                HTTP_NO_CONTENT -> {
+                HttpStatus.NO_CONTENT -> {
                     Unit
                 }
 
@@ -123,32 +124,20 @@ class OverkizLoginRepository(
     /** Throws for errors that are not about the credentials: rate limiting and server failures. */
     private fun failOnTransientError(response: Response) {
         when {
-            response.code == HTTP_TOO_MANY_REQUESTS -> throw LoginException(LoginError.TOO_MANY_REQUESTS)
-            response.code >= HTTP_SERVER_ERROR -> throw LoginException(LoginError.SERVICE_UNAVAILABLE)
+            response.code == HttpStatus.TOO_MANY_REQUESTS -> throw LoginException(LoginError.TOO_MANY_REQUESTS)
+            response.code >= HttpStatus.SERVER_ERROR -> throw LoginException(LoginError.SERVICE_UNAVAILABLE)
         }
     }
 
     /** Overkiz reports rate limiting and maintenance in the error message of a 4xx response. */
     private fun overkizError(response: Response): LoginError {
-        val message = response.parse<OverkizErrorResponse>()?.error.orEmpty()
+        val message = response.parseOrNull<OverkizErrorResponse>()?.error.orEmpty()
         return when {
             message.contains("too many", ignoreCase = true) -> LoginError.TOO_MANY_REQUESTS
             message.contains("maintenance", ignoreCase = true) -> LoginError.SERVICE_UNAVAILABLE
             else -> LoginError.INVALID_CREDENTIALS
         }
     }
-
-    private inline fun <reified T> Response.parse(): T? =
-        try {
-            json.decodeFromString<T>(body.string())
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-
-    private fun HttpUrl.resolveOrThrow(path: String): HttpUrl =
-        requireNotNull(resolve(path)) { "Cannot resolve $path against $this" }
 
     private class LoginException(
         val error: LoginError,
@@ -174,12 +163,5 @@ class OverkizLoginRepository(
         /** Cozytouch accounts belong to this Atlantic user directory. */
         private const val ATLANTIC_USERNAME_PREFIX = "GA-PRIVATEPERSON/"
         private const val INVALID_GRANT = "invalid_grant"
-
-        private const val HTTP_OK = 200
-        private const val HTTP_NO_CONTENT = 204
-        private const val HTTP_TOO_MANY_REQUESTS = 429
-        private const val HTTP_SERVER_ERROR = 500
-
-        private val json = Json { ignoreUnknownKeys = true }
     }
 }

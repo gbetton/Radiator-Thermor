@@ -1,14 +1,16 @@
 package com.thermor.radiator.feature.passwordreset.data
 
 import com.thermor.radiator.core.network.ATLANTIC_API_URL
+import com.thermor.radiator.core.network.ApiJson
 import com.thermor.radiator.core.network.COZYTOUCH_CLIENT_CREDENTIALS
+import com.thermor.radiator.core.network.HttpStatus
+import com.thermor.radiator.core.network.parseOrNull
+import com.thermor.radiator.core.network.resolveOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -31,17 +33,15 @@ class AtlanticPasswordResetRepository(
     private val language: () -> String = { Locale.getDefault().language },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : PasswordResetRepository {
-    private val json = Json { ignoreUnknownKeys = true }
-
     override suspend fun requestCode(email: String): PasswordResetResult<Unit> =
-        call("reset-password", OPERATION_RESET_PASSWORD, json.encodeToString(UserIdBody(email, language()))) {}
+        call("reset-password", OPERATION_RESET_PASSWORD, ApiJson.encodeToString(UserIdBody(email, language()))) {}
 
     override suspend fun validateCode(
         email: String,
         code: String,
     ): PasswordResetResult<ResetToken> =
-        call("validate-code", OPERATION_VALIDATE_CODE, json.encodeToString(ValidateCodeBody(email, code))) {
-            val body = it.parse<ResetTokenBody>()
+        call("validate-code", OPERATION_VALIDATE_CODE, ApiJson.encodeToString(ValidateCodeBody(email, code))) {
+            val body = it.parseOrNull<ResetTokenBody>()
             val token = body?.token
             val uuid = body?.uuid
             if (token.isNullOrEmpty() ||
@@ -59,7 +59,7 @@ class AtlanticPasswordResetRepository(
         call(
             "update-password",
             OPERATION_UPDATE_PASSWORD,
-            json.encodeToString(UpdatePasswordBody(token.token, token.uuid, password)),
+            ApiJson.encodeToString(UpdatePasswordBody(token.token, token.uuid, password)),
         ) {}
 
     /** Posts [body] to the account endpoint [path] and reads a successful response with [onSuccess]. */
@@ -100,28 +100,16 @@ class AtlanticPasswordResetRepository(
                 .build()
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw ResetException(PasswordResetError.SERVICE_UNAVAILABLE)
-            response.parse<TokenBody>()?.accessToken?.takeIf { it.isNotEmpty() }
+            response.parseOrNull<TokenBody>()?.accessToken?.takeIf { it.isNotEmpty() }
                 ?: throw ResetException(PasswordResetError.SERVICE_UNAVAILABLE)
         }
     }
 
     private fun failOnError(response: Response) {
         if (response.isSuccessful) return
-        val transient = response.code == HTTP_TOO_MANY_REQUESTS || response.code >= HTTP_SERVER_ERROR
+        val transient = response.code == HttpStatus.TOO_MANY_REQUESTS || response.code >= HttpStatus.SERVER_ERROR
         throw ResetException(if (transient) PasswordResetError.SERVICE_UNAVAILABLE else PasswordResetError.REJECTED)
     }
-
-    private inline fun <reified T> Response.parse(): T? =
-        try {
-            json.decodeFromString<T>(body.string())
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-
-    private fun HttpUrl.resolveOrThrow(path: String): HttpUrl =
-        requireNotNull(resolve(path)) { "Cannot resolve $path against $this" }
 
     private class ResetException(
         val error: PasswordResetError,
@@ -163,7 +151,5 @@ class AtlanticPasswordResetRepository(
         const val OPERATION_VALIDATE_CODE = "GacomaWcfService.PasswordService.ValidateCode"
         const val OPERATION_UPDATE_PASSWORD = "GacomaWcfService.PasswordService.UpdatePassword"
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
-        const val HTTP_TOO_MANY_REQUESTS = 429
-        const val HTTP_SERVER_ERROR = 500
     }
 }

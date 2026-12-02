@@ -1,14 +1,15 @@
 package com.thermor.radiator.feature.radiators.data
 
+import com.thermor.radiator.core.network.HttpStatus
 import com.thermor.radiator.core.network.OVERKIZ_API_URL
+import com.thermor.radiator.core.network.parseOrNull
+import com.thermor.radiator.core.network.resolveOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -87,7 +88,7 @@ class OverkizRadiatorController(
     private fun registerListener(): String =
         post("events/register", EMPTY_BODY).use { response ->
             failOnError(response)
-            response.parse<ListenerResponse>()?.id ?: throw CommandException(CommandError.SERVICE_UNAVAILABLE)
+            response.parseOrNull<ListenerResponse>()?.id ?: throw CommandException(CommandError.SERVICE_UNAVAILABLE)
         }
 
     private fun apply(
@@ -112,7 +113,8 @@ class OverkizRadiatorController(
             }
         return post("exec/apply", body.toString()).use { response ->
             failOnError(response, rejectedOnClientError = true)
-            response.parse<ExecutionResponse>()?.execId ?: throw CommandException(CommandError.SERVICE_UNAVAILABLE)
+            response.parseOrNull<ExecutionResponse>()?.execId
+                ?: throw CommandException(CommandError.SERVICE_UNAVAILABLE)
         }
     }
 
@@ -151,7 +153,7 @@ class OverkizRadiatorController(
         post("events/$listenerId/fetch", EMPTY_BODY).use { response ->
             failOnError(response)
             response
-                .parse<List<OverkizEvent>>()
+                .parseOrNull<List<OverkizEvent>>()
                 .orEmpty()
                 .lastOrNull { it.name == EXECUTION_STATE_CHANGED && it.execId == execId && it.newState in FINAL_STATES }
                 ?.newState
@@ -169,11 +171,10 @@ class OverkizRadiatorController(
         path: String,
         jsonBody: String,
     ): Response {
-        val url = requireNotNull(overkizApiUrl.resolve(path)) { "Cannot resolve $path" }
         val request =
             Request
                 .Builder()
-                .url(url)
+                .url(overkizApiUrl.resolveOrThrow(path))
                 .post(jsonBody.toRequestBody(JSON_MEDIA_TYPE))
                 .build()
         return client.newCall(request).execute()
@@ -187,8 +188,8 @@ class OverkizRadiatorController(
         val error =
             when {
                 response.isSuccessful -> null
-                response.code == HTTP_UNAUTHORIZED -> CommandError.SESSION_EXPIRED
-                rejectedOnClientError && response.code < HTTP_SERVER_ERROR -> CommandError.REJECTED
+                response.code == HttpStatus.UNAUTHORIZED -> CommandError.SESSION_EXPIRED
+                rejectedOnClientError && response.code < HttpStatus.SERVER_ERROR -> CommandError.REJECTED
                 else -> CommandError.SERVICE_UNAVAILABLE
             }
         if (error != null) throw CommandException(error)
@@ -225,19 +226,6 @@ class OverkizRadiatorController(
         val FINAL_STATES = setOf(STATE_COMPLETED, STATE_FAILED)
 
         const val EMPTY_BODY = ""
-        const val HTTP_UNAUTHORIZED = 401
-        const val HTTP_SERVER_ERROR = 500
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }
-
-private val json = Json { ignoreUnknownKeys = true }
-
-private inline fun <reified T> Response.parse(): T? =
-    try {
-        json.decodeFromString<T>(body.string())
-    } catch (_: SerializationException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
-    }
