@@ -167,7 +167,10 @@ class RadiatorsViewModel(
             }
     }
 
-    /** Marks the radiator busy while [command] runs, and records its error if it fails. */
+    /**
+     * Marks the radiator busy while [command] runs, and records its error if it fails. The busy mark is
+     * removed even when the command is cancelled, for example by a newer setpoint press.
+     */
     private suspend fun sendCommand(
         radiatorId: String,
         command: suspend () -> CommandResult,
@@ -175,13 +178,14 @@ class RadiatorsViewModel(
         _uiState.update {
             it.copy(pendingCommands = it.pendingCommands + radiatorId, commandErrors = it.commandErrors - radiatorId)
         }
-        val result = command()
-        val error = (result as? CommandResult.Failure)?.error
-        _uiState.update {
-            it.copy(
-                pendingCommands = it.pendingCommands - radiatorId,
-                commandErrors = if (error != null) it.commandErrors + (radiatorId to error) else it.commandErrors,
-            )
+        val result =
+            try {
+                command()
+            } finally {
+                _uiState.update { it.copy(pendingCommands = it.pendingCommands - radiatorId) }
+            }
+        if (result is CommandResult.Failure) {
+            _uiState.update { it.copy(commandErrors = it.commandErrors + (radiatorId to result.error)) }
         }
         return result
     }
