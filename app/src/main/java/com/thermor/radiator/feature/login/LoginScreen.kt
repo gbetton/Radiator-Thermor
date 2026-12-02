@@ -8,15 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.thermor.radiator.R
 import com.thermor.radiator.feature.login.data.LoginError
+import com.thermor.radiator.ui.component.LoadingButton
 import com.thermor.radiator.ui.theme.RadiatorTheme
 
 /** Landing page: connects [LoginScreen] to its [LoginViewModel]. */
@@ -131,13 +129,7 @@ private fun LoginForm(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
-    Button(onClick = actions.onSignIn, enabled = !state.isLoading, modifier = Modifier.fillMaxWidth()) {
-        if (state.isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        } else {
-            Text(text = stringResource(R.string.login_submit))
-        }
-    }
+    LoadingButton(text = stringResource(R.string.login_submit), isLoading = state.isLoading, onClick = actions.onSignIn)
     // Grouped so the secondary links sit closer to each other than the form's 16 dp spacing.
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
