@@ -103,6 +103,10 @@ Do not commit generated files, build outputs, `local.properties`, keystores or s
   of it). Without an issue, write `None` and explain the motivation under "What changed".
 - **Keep it small and reviewable:** one concern per PR; ideally under about 400 changed lines, excluding generated files.
 - **Describe it clearly:** fill in the [pull request template](.github/pull_request_template.md) with what changed, why, and how to test it.
+- **Update the user guide:** a change to a feature or to the user interface also updates the
+  [user guide](README.md#user-guide) in the same pull request: its text, and its screenshots, regenerated with
+  `scripts/update-user-guide-screenshots.sh` on the Pixel 9 API 37 emulator. A new screen or state worth showing is
+  added to `UserGuideScreenshots`, with made-up data only.
 - **Merge requirements:**
   - all CI checks pass;
   - a review of the whole change. The reviewer can be another contributor or **the author of the pull request**:

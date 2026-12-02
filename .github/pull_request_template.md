@@ -23,3 +23,5 @@ Closes #
 - [ ] `./gradlew spotlessCheck detekt lintDebug testDebugUnitTest assembleDebug` passes locally
 - [ ] Tests are added or updated for the change
 - [ ] Documentation is updated if needed
+- [ ] For a feature or user interface change: the user guide in README.md and its screenshots
+      (`scripts/update-user-guide-screenshots.sh`) are updated

@@ -53,6 +53,17 @@ with `gh issue edit <n> --body-file <file>`. Do not post the decision as a comme
 option was chosen and describe it, list the rejected alternatives, and link the proposals. The issue then keeps
 the reason for the design, even after review threads are resolved.
 
+## User guide
+
+The [user guide](README.md#user-guide) in README.md describes the main features, with screenshots and without
+the error cases. Keep it up to date in the same pull request as any change to a feature or to the user interface:
+
+- update its text: new or changed features, labels, behaviors;
+- regenerate the screenshots with `ANDROID_SERIAL=emulator-5554 scripts/update-user-guide-screenshots.sh` (on the
+  Pixel 9 API 37 emulator, so the images stay comparable), and look at them before committing;
+- for a new screen or a new state worth showing, add it to `UserGuideScreenshots` (made-up data only, never a real
+  account) and to the guide.
+
 ## Outdated versions
 
 When a build, CI run or tool reports an outdated version (Gradle, Android Gradle Plugin, Kotlin, GitHub
