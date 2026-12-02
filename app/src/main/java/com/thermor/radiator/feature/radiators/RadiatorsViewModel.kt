@@ -46,22 +46,6 @@ data class RadiatorsUiState(
     val commandErrors: Map<String, CommandError> = emptyMap(),
 )
 
-/**
- * Order of the radiator list: heating radiators first, then those that are off, then those whose state is
- * unknown, then the unreachable ones; by room, then by name, within each group.
- */
-fun List<Radiator>.inDisplayOrder(): List<Radiator> =
-    sortedWith(
-        compareBy<Radiator>(
-            { DISPLAY_ORDER.indexOf(it.operatingState) },
-            { it.title.lowercase() },
-            { it.name.lowercase() },
-        ),
-    )
-
-private val DISPLAY_ORDER =
-    listOf(OperatingState.ON, OperatingState.OFF, OperatingState.UNKNOWN, OperatingState.OFFLINE)
-
 /** What a radiator card shows about the commands sent to its radiator. */
 data class RadiatorCommandState(
     /** A command was sent and is not confirmed yet. */
