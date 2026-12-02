@@ -25,7 +25,8 @@ import java.util.Locale
 /**
  * Resets a Cozytouch password through the Atlantic API, as the Cozytouch app does. This API is not
  * documented: the requests below were read from the Cozytouch app (version 3.35.0). Each call is
- * authorized by an app token (OAuth client credentials grant), since the user cannot sign in.
+ * authorized by an app token (OAuth client credentials grant), since the user cannot sign in. The token
+ * is kept for the next steps of the reset, and renewed when the API says it has expired.
  */
 class AtlanticPasswordResetRepository(
     private val client: OkHttpClient,
@@ -33,6 +34,9 @@ class AtlanticPasswordResetRepository(
     private val language: () -> String = { Locale.getDefault().language },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : PasswordResetRepository {
+    @Volatile
+    private var appToken: String? = null
+
     override suspend fun requestCode(email: String): PasswordResetResult<Unit> =
         call("reset-password", OPERATION_RESET_PASSWORD, ApiJson.encodeToString(UserIdBody(email, language()))) {}
 
@@ -71,17 +75,16 @@ class AtlanticPasswordResetRepository(
     ): PasswordResetResult<T> =
         withContext(ioDispatcher) {
             try {
-                val request =
-                    Request
-                        .Builder()
-                        .url(atlanticApiUrl.resolveOrThrow("$ACCOUNTS_PATH$path"))
-                        .header("Authorization", "Bearer ${requestAppToken()}")
-                        .header("X-Operation-ID", operationId)
-                        .post(body.toRequestBody(JSON_MEDIA_TYPE))
-                        .build()
-                client.newCall(request).execute().use { response ->
-                    failOnError(response)
-                    PasswordResetResult.Success(onSuccess(response))
+                var response = post(path, operationId, body)
+                if (response.code == HttpStatus.UNAUTHORIZED) {
+                    // The kept app token has expired: get a new one and try once more.
+                    response.close()
+                    appToken = null
+                    response = post(path, operationId, body)
+                }
+                response.use {
+                    failOnError(it)
+                    PasswordResetResult.Success(onSuccess(it))
                 }
             } catch (e: ResetException) {
                 PasswordResetResult.Failure(e.error)
@@ -89,6 +92,24 @@ class AtlanticPasswordResetRepository(
                 PasswordResetResult.Failure(PasswordResetError.NETWORK)
             }
         }
+
+    private fun post(
+        path: String,
+        operationId: String,
+        body: String,
+    ): Response {
+        val request =
+            Request
+                .Builder()
+                .url(atlanticApiUrl.resolveOrThrow("$ACCOUNTS_PATH$path"))
+                .header("Authorization", "Bearer ${appToken()}")
+                .header("X-Operation-ID", operationId)
+                .post(body.toRequestBody(JSON_MEDIA_TYPE))
+                .build()
+        return client.newCall(request).execute()
+    }
+
+    private fun appToken(): String = appToken ?: requestAppToken().also { appToken = it }
 
     private fun requestAppToken(): String {
         val request =
