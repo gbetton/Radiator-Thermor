@@ -116,7 +116,7 @@ class RadiatorAppTest {
         composeRule.onNodeWithContentDescription(text(R.string.radiators_open_settings)).performClick()
         composeRule.onNodeWithText(text(R.string.settings_refresh_interval_title)).assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription(text(R.string.settings_back)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.back)).performClick()
         composeRule.onNodeWithText("Salon").assertIsDisplayed()
     }
 

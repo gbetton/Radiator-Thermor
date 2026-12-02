@@ -66,7 +66,7 @@ class SettingsScreenTest {
         var backs = 0
         show(SettingsUiState(), onBack = { backs++ })
 
-        composeRule.onNodeWithContentDescription(text(R.string.settings_back)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.back)).performClick()
 
         assertEquals(1, backs)
     }
