@@ -1,14 +1,13 @@
 package com.thermor.radiator.feature.radiators.data
 
-import com.thermor.radiator.core.network.ApiJson
 import com.thermor.radiator.core.network.HttpStatus
 import com.thermor.radiator.core.network.OVERKIZ_API_URL
 import com.thermor.radiator.core.network.parseOrNull
 import com.thermor.radiator.core.network.resolveOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -27,30 +26,29 @@ class OverkizRadiatorRepository(
 ) : RadiatorRepository {
     override suspend fun radiators(): RadiatorsResult =
         withContext(ioDispatcher) {
+            // The rooms are read at the same time as the devices, so a refresh waits for a single round trip.
+            val home = async { home() }
             try {
-                val home = home()
                 get("setup/devices").use { response ->
+                    val devices = if (response.isSuccessful) response.parseOrNull<List<OverkizDevice>>() else null
                     when {
                         response.code == HttpStatus.UNAUTHORIZED -> {
-                            RadiatorsResult.Failure(RadiatorsError.SESSION_EXPIRED)
+                            RadiatorsResult.Failure(
+                                RadiatorsError.SESSION_EXPIRED,
+                            )
                         }
 
-                        !response.isSuccessful -> {
+                        devices == null -> {
                             RadiatorsResult.Failure(RadiatorsError.SERVICE_UNAVAILABLE)
                         }
 
                         else -> {
-                            val devices = ApiJson.decodeFromString<List<OverkizDevice>>(response.body.string())
-                            RadiatorsResult.Success(devices.toRadiators(home))
+                            RadiatorsResult.Success(devices.toRadiators(home.await()))
                         }
                     }
                 }
             } catch (_: IOException) {
                 RadiatorsResult.Failure(RadiatorsError.NETWORK)
-            } catch (_: SerializationException) {
-                RadiatorsResult.Failure(RadiatorsError.SERVICE_UNAVAILABLE)
-            } catch (_: IllegalArgumentException) {
-                RadiatorsResult.Failure(RadiatorsError.SERVICE_UNAVAILABLE)
             }
         }
 
@@ -59,8 +57,12 @@ class OverkizRadiatorRepository(
      * if they cannot be read, the radiators are still shown, with their device names.
      */
     private fun home(): OverkizPlace? =
-        get("setup/places").use { response ->
-            if (response.isSuccessful) response.parseOrNull<OverkizPlace>() else null
+        try {
+            get("setup/places").use { response ->
+                if (response.isSuccessful) response.parseOrNull<OverkizPlace>() else null
+            }
+        } catch (_: IOException) {
+            null
         }
 
     private fun get(path: String) =

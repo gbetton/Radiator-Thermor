@@ -2,8 +2,10 @@ package com.thermor.radiator.feature.radiators.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -14,8 +16,19 @@ class OverkizRadiatorRepositoryTest {
     private val server = MockWebServer()
     private lateinit var repository: OverkizRadiatorRepository
 
+    /** Responses by endpoint: the rooms and the devices are read in parallel, in no fixed order. */
+    private val places = ArrayDeque<MockResponse>()
+    private val devices = ArrayDeque<MockResponse>()
+
     @Before
     fun setUp() {
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val queue = if (request.url.encodedPath.endsWith("setup/places")) places else devices
+                    return queue.removeFirstOrNull() ?: MockResponse(code = 404)
+                }
+            }
         server.start()
         repository =
             OverkizRadiatorRepository(
@@ -39,18 +52,19 @@ class OverkizRadiatorRepositoryTest {
     @Test
     fun `radiators are read from setup devices with their room from setup places`() =
         runTest {
-            server.enqueue(
+            places +=
                 MockResponse(
                     code = 200,
                     body = """{"oid":"home","label":"Maison","subPlaces":[{"oid":"room-1","label":"Salon"}]}""",
-                ),
-            )
-            server.enqueue(MockResponse(code = 200, body = oneRadiator))
+                )
+            devices += MockResponse(code = 200, body = oneRadiator)
 
             val result = repository.radiators()
 
-            assertEquals("/overkiz/enduserAPI/setup/places", server.takeRequest().url.encodedPath)
-            assertEquals("/overkiz/enduserAPI/setup/devices", server.takeRequest().url.encodedPath)
+            assertEquals(
+                setOf("/overkiz/enduserAPI/setup/places", "/overkiz/enduserAPI/setup/devices"),
+                setOf(server.takeRequest().url.encodedPath, server.takeRequest().url.encodedPath),
+            )
             assertEquals(
                 RadiatorsResult.Success(
                     listOf(Radiator("io://g/1#1", "Radiateur 1", null, OperatingState.OFF, null, room = "Salon")),
@@ -62,8 +76,8 @@ class OverkizRadiatorRepositoryTest {
     @Test
     fun `radiators are still listed with their device name when the rooms cannot be read`() =
         runTest {
-            server.enqueue(MockResponse(code = 500))
-            server.enqueue(MockResponse(code = 200, body = oneRadiator))
+            places += MockResponse(code = 500)
+            devices += MockResponse(code = 200, body = oneRadiator)
 
             assertEquals(
                 RadiatorsResult.Success(listOf(Radiator("io://g/1#1", "Radiateur 1", null, OperatingState.OFF, null))),
@@ -74,8 +88,8 @@ class OverkizRadiatorRepositoryTest {
     @Test
     fun `unauthorized means the session expired`() =
         runTest {
-            server.enqueue(MockResponse(code = 401, body = """{"errorCode":"RESOURCE_ACCESS_DENIED"}"""))
-            server.enqueue(MockResponse(code = 401, body = """{"errorCode":"RESOURCE_ACCESS_DENIED"}"""))
+            places += MockResponse(code = 401, body = """{"errorCode":"RESOURCE_ACCESS_DENIED"}""")
+            devices += MockResponse(code = 401, body = """{"errorCode":"RESOURCE_ACCESS_DENIED"}""")
 
             assertEquals(RadiatorsResult.Failure(RadiatorsError.SESSION_EXPIRED), repository.radiators())
         }
@@ -83,10 +97,10 @@ class OverkizRadiatorRepositoryTest {
     @Test
     fun `server errors and unreadable responses mean the service is unavailable`() =
         runTest {
-            server.enqueue(MockResponse(code = 503))
-            server.enqueue(MockResponse(code = 503))
-            server.enqueue(MockResponse(code = 404))
-            server.enqueue(MockResponse(code = 200, body = "<html>maintenance</html>"))
+            places += MockResponse(code = 503)
+            devices += MockResponse(code = 503)
+            places += MockResponse(code = 404)
+            devices += MockResponse(code = 200, body = "<html>maintenance</html>")
 
             assertEquals(RadiatorsResult.Failure(RadiatorsError.SERVICE_UNAVAILABLE), repository.radiators())
             assertEquals(RadiatorsResult.Failure(RadiatorsError.SERVICE_UNAVAILABLE), repository.radiators())
