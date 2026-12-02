@@ -1,0 +1,84 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# A new push cancels the review in progress and starts a new one.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  review:
+    name: Claude code review
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so that the diff against the base branch can be computed.
+          fetch-depth: 0
+
+      # Duplicate detection over the WHOLE repository, not only the changed files.
+      - name: Detect duplicated code (jscpd)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          npx --yes jscpd@5.4.3 . \
+            --reporters json \
+            --output "$RUNNER_TEMP/jscpd-report" \
+            --min-lines 5 --min-tokens 50 \
+            --ignore "**/build/**,**/.gradle/**,**/.git/**" \
+            || true
+          git diff --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed-files.txt"
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: >-
+            --effort high
+            --allowedTools "Bash(gh:*),Bash(git:*),Read,Grep,Glob"
+          prompt: |
+            Tu es le relecteur de code de ce dépôt. Respecte les règles de
+            CLAUDE.md, CONTRIBUTING.md et docs/CONVENTIONS.md.
+            PR : #${{ github.event.pull_request.number }} sur ${{ github.repository }}
+            Commit actuel : ${{ github.event.pull_request.head.sha }}
+
+            1. DIFF : lis le diff (git diff origin/${{ github.base_ref }}...HEAD).
+               La liste des fichiers modifiés est dans ${{ runner.temp }}/changed-files.txt.
+               Ne parcours pas tout le dépôt. Lis d'autres fichiers seulement si
+               c'est nécessaire pour comprendre une modification.
+
+            2. DOUBLONS : lis ${{ runner.temp }}/jscpd-report/jscpd-report.json
+               (s'il est absent, saute cette étape). Ne retiens que les duplications
+               dont AU MOINS UN côté se trouve dans un fichier modifié. Pour chacune,
+               commente sur la ligne modifiée en citant l'autre emplacement
+               (fichier:lignes) et propose une factorisation. Ignore les duplications
+               triviales (blocs d'imports, configuration, fichiers générés).
+
+            3. SUIVI DES COMMENTAIRES PRÉCÉDENTS : récupère les fils de discussion
+               de la PR avec `gh api graphql` (reviewThreads : id, isResolved, path,
+               line, comments). Pour chaque fil NON résolu dont un commentaire
+               contient `<!-- claude-review -->` : si le problème est corrigé
+               (y compris après un force-push qui a réécrit les commits), réponds
+               « ✅ Corrigé dans <sha> » puis résous le fil avec la mutation
+               `resolveReviewThread`. Sinon laisse-le ouvert, sans le reposter.
+
+            4. RELECTURE : cherche dans le diff les bugs, les failles de sécurité,
+               les problèmes de performance et les écarts aux conventions du dépôt.
+
+            5. PUBLICATION : poste chaque nouveau problème en commentaire inline
+               (gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments
+               avec commit_id, path, line, side=RIGHT). Chaque commentaire se termine
+               par `<!-- claude-review -->`. Ne reposte jamais un problème qui a déjà
+               un fil ouvert.
+
+            6. Termine par un commentaire de synthèse sur la PR : nouveaux problèmes,
+               problèmes corrigés et fermés, problèmes encore ouverts.
