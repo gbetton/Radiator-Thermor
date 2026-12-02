@@ -46,6 +46,7 @@ import com.thermor.radiator.ui.theme.RadiatorTheme
 /** Landing page: connects [LoginScreen] to its [LoginViewModel]. */
 @Composable
 fun LoginRoute(
+    onForgotPassword: (email: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
 ) {
@@ -59,6 +60,7 @@ fun LoginRoute(
                 onRememberCredentialsChange = viewModel::onRememberCredentialsChange,
                 onSignIn = viewModel::signIn,
                 onDeleteSavedCredentials = viewModel::deleteSavedCredentials,
+                onForgotPassword = { onForgotPassword(state.username) },
             ),
         modifier = modifier,
     )
@@ -71,6 +73,7 @@ data class LoginActions(
     val onRememberCredentialsChange: (Boolean) -> Unit = {},
     val onSignIn: () -> Unit = {},
     val onDeleteSavedCredentials: () -> Unit = {},
+    val onForgotPassword: () -> Unit = {},
 )
 
 @Composable
@@ -114,6 +117,13 @@ private fun LoginForm(
         Checkbox(checked = state.rememberCredentials, onCheckedChange = null)
         Text(text = stringResource(R.string.login_remember), modifier = Modifier.padding(start = 8.dp))
     }
+    if (state.passwordResetDone) {
+        Text(
+            text = stringResource(R.string.login_password_reset_done),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
     state.error?.let { error ->
         Text(
             text = stringResource(error.messageRes()),
@@ -128,9 +138,18 @@ private fun LoginForm(
             Text(text = stringResource(R.string.login_submit))
         }
     }
-    if (state.hasSavedCredentials) {
-        TextButton(onClick = actions.onDeleteSavedCredentials, enabled = !state.isLoading) {
-            Text(text = stringResource(R.string.login_delete_saved))
+    // Grouped so the secondary links sit closer to each other than the form's 16 dp spacing.
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        TextButton(onClick = actions.onForgotPassword, enabled = !state.isLoading) {
+            Text(text = stringResource(R.string.login_forgot_password))
+        }
+        if (state.hasSavedCredentials) {
+            TextButton(onClick = actions.onDeleteSavedCredentials, enabled = !state.isLoading) {
+                Text(text = stringResource(R.string.login_delete_saved))
+            }
         }
     }
 }
