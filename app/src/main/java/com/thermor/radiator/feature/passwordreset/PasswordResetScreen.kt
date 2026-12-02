@@ -9,11 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thermor.radiator.R
 import com.thermor.radiator.feature.passwordreset.data.PasswordResetError
 import com.thermor.radiator.ui.component.BackHeader
+import com.thermor.radiator.ui.component.LoadingButton
 import com.thermor.radiator.ui.theme.RadiatorTheme
 
 /**
@@ -132,7 +130,7 @@ private fun ColumnScope.StepButtons(
             PasswordResetStep.CODE -> R.string.password_reset_validate_code to actions.onValidateCode
             PasswordResetStep.NEW_PASSWORD -> R.string.password_reset_save to actions.onSavePassword
         }
-    SubmitButton(label, state, onClick)
+    LoadingButton(text = stringResource(label), isLoading = state.isLoading, onClick = onClick)
     if (state.step == PasswordResetStep.CODE) {
         TextButton(
             onClick = actions.onResendCode,
@@ -140,21 +138,6 @@ private fun ColumnScope.StepButtons(
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
             Text(text = stringResource(R.string.password_reset_resend_code))
-        }
-    }
-}
-
-@Composable
-private fun SubmitButton(
-    @StringRes label: Int,
-    state: PasswordResetUiState,
-    onClick: () -> Unit,
-) {
-    Button(onClick = onClick, enabled = !state.isLoading, modifier = Modifier.fillMaxWidth()) {
-        if (state.isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        } else {
-            Text(text = stringResource(label))
         }
     }
 }
