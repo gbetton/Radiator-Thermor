@@ -2,11 +2,10 @@ package com.thermor.radiator.feature.passwordreset
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.thermor.radiator.RadiatorApplication
+import com.thermor.radiator.appContainer
 import com.thermor.radiator.feature.passwordreset.data.PasswordResetError
 import com.thermor.radiator.feature.passwordreset.data.PasswordResetRepository
 import com.thermor.radiator.feature.passwordreset.data.PasswordResetResult
@@ -155,7 +154,7 @@ class PasswordResetViewModel(
         fun factory(initialEmail: String): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
-                    val container = (checkNotNull(this[APPLICATION_KEY]) as RadiatorApplication).container
+                    val container = appContainer()
                     PasswordResetViewModel(container.passwordResetRepository, initialEmail)
                 }
             }

@@ -1,11 +1,10 @@
 package com.thermor.radiator.feature.radiators
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.thermor.radiator.RadiatorApplication
+import com.thermor.radiator.appContainer
 import com.thermor.radiator.feature.radiators.data.CommandError
 import com.thermor.radiator.feature.radiators.data.CommandResult
 import com.thermor.radiator.feature.radiators.data.OperatingState
@@ -244,7 +243,7 @@ class RadiatorsViewModel(
         val Factory =
             viewModelFactory {
                 initializer {
-                    val container = (checkNotNull(this[APPLICATION_KEY]) as RadiatorApplication).container
+                    val container = appContainer()
                     RadiatorsViewModel(
                         container.radiatorRepository,
                         container.radiatorController,
