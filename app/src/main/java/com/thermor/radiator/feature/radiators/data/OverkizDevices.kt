@@ -50,7 +50,8 @@ data class OverkizState(
 )
 
 /**
- * Turns the Overkiz devices of an account into radiators, sorted by room, then by name.
+ * Turns the Overkiz devices of an account into radiators, in the order Overkiz lists them: screens sort
+ * them with [inDisplayOrder].
  *
  * Thermor and Atlantic radiators are `HeatingSystem` devices. Many of them report the measured
  * temperature through a separate sensor device that shares the radiator's base URL
@@ -94,7 +95,7 @@ fun List<OverkizDevice>.toRadiators(home: OverkizPlace? = null): List<Radiator> 
                         null
                     },
             )
-        }.sortedWith(compareBy({ it.title.lowercase() }, { it.name.lowercase() }))
+        }
 }
 
 private fun OverkizPlace.withSubPlaces(): List<OverkizPlace> = listOf(this) + subPlaces.flatMap { it.withSubPlaces() }

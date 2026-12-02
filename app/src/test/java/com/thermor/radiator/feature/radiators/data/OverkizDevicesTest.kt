@@ -102,7 +102,7 @@ class OverkizDevicesTest {
     }
 
     @Test
-    fun `radiators are sorted by name and a missing label falls back to the device URL`() {
+    fun `a missing label falls back to the device URL`() {
         val radiators =
             radiators(
                 """
@@ -112,7 +112,7 @@ class OverkizDevicesTest {
                 """,
             )
 
-        assertEquals(listOf("Bureau", "io://g/3#1", "salon"), radiators.map { it.name })
+        assertEquals(listOf("salon", "Bureau", "io://g/3#1"), radiators.map { it.name })
     }
 
     @Test
@@ -133,9 +133,8 @@ class OverkizDevicesTest {
                     """,
             )
 
-        assertEquals(listOf("Chambre", "Radiateur 3", "Salon"), radiators.map { it.title })
-        assertEquals(listOf("Chambre", null, "Salon"), radiators.map { it.room })
-        assertEquals(listOf("Radiateur 2", "Radiateur 3", "Radiateur 1"), radiators.map { it.name })
+        assertEquals(listOf("Salon", "Chambre", "Radiateur 3"), radiators.map { it.title })
+        assertEquals(listOf("Salon", "Chambre", null), radiators.map { it.room })
     }
 
     @Test

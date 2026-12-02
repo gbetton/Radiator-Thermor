@@ -2,7 +2,7 @@ package com.thermor.radiator.feature.radiators.notification
 
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
-import com.thermor.radiator.feature.radiators.inDisplayOrder
+import com.thermor.radiator.feature.radiators.data.inDisplayOrder
 
 /** Shows in the status bar whether radiators are heating. */
 interface RadiatorStatusNotifier {

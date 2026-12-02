@@ -48,6 +48,7 @@ import com.thermor.radiator.R
 import com.thermor.radiator.feature.radiators.data.OperatingState
 import com.thermor.radiator.feature.radiators.data.Radiator
 import com.thermor.radiator.feature.radiators.data.RadiatorsError
+import com.thermor.radiator.feature.radiators.data.inDisplayOrder
 import com.thermor.radiator.ui.theme.RadiatorTheme
 
 /** Radiator list: connects [RadiatorsScreen] to its [RadiatorsViewModel] and refreshes it while visible. */
