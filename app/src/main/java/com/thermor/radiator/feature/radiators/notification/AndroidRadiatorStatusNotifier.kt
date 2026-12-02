@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.thermor.radiator.MainActivity
 import com.thermor.radiator.R
 import com.thermor.radiator.feature.radiators.data.Radiator
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Shows the heating status as an ongoing, silent notification, so its icon stays in the status bar
@@ -23,6 +24,9 @@ class AndroidRadiatorStatusNotifier(
     private val context: Context,
 ) : RadiatorStatusNotifier {
     private val notifications = NotificationManagerCompat.from(context)
+
+    /** The channel is set up on the first notification only: it then stays until the app is uninstalled. */
+    private val channelCreated = AtomicBoolean(false)
 
     override fun update(radiators: List<Radiator>) {
         val status = radiators.heatingStatus()
@@ -34,7 +38,7 @@ class AndroidRadiatorStatusNotifier(
         if (status == null) {
             clear()
         } else if (allowed) {
-            createChannel()
+            if (channelCreated.compareAndSet(false, true)) createChannel()
             notifications.notify(NOTIFICATION_ID, build(status))
         }
     }
