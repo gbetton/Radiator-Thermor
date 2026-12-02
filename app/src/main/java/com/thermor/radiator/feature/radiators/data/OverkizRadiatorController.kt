@@ -62,26 +62,18 @@ class OverkizRadiatorController(
         parameter: JsonPrimitive,
     ): CommandResult =
         withContext(ioDispatcher) {
-            val listenerId =
-                try {
-                    registerListener()
-                } catch (e: CommandException) {
-                    return@withContext CommandResult.Failure(e.error)
-                } catch (_: IOException) {
-                    return@withContext CommandResult.Failure(CommandError.NETWORK)
-                }
+            // Only registering and sending can fail here: waitForOutcome() reports its own problems.
             try {
-                val execId =
-                    try {
-                        apply(deviceUrl, command, parameter)
-                    } catch (e: CommandException) {
-                        return@withContext CommandResult.Failure(e.error)
-                    } catch (_: IOException) {
-                        return@withContext CommandResult.Failure(CommandError.NETWORK)
-                    }
-                waitForOutcome(listenerId, execId)
-            } finally {
-                unregisterListener(listenerId)
+                val listenerId = registerListener()
+                try {
+                    waitForOutcome(listenerId, apply(deviceUrl, command, parameter))
+                } finally {
+                    unregisterListener(listenerId)
+                }
+            } catch (e: CommandException) {
+                CommandResult.Failure(e.error)
+            } catch (_: IOException) {
+                CommandResult.Failure(CommandError.NETWORK)
             }
         }
 
