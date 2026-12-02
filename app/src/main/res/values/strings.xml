@@ -1,4 +1,6 @@
 <resources>
+    <!-- Shared by every screen with a back arrow. -->
+    <string name="back">Retour</string>
     <string name="app_name">Radiateur</string>
 
     <string name="login_title">Connexion</string>
@@ -17,7 +19,6 @@
     <string name="login_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
 
     <string name="password_reset_title">Mot de passe oublié</string>
-    <string name="password_reset_back">Retour</string>
     <string name="password_reset_step">Étape %1$d/%2$d</string>
     <string name="password_reset_email">Adresse e-mail</string>
     <string name="password_reset_email_missing">Saisissez votre adresse e-mail.</string>
@@ -74,7 +75,6 @@
     </plurals>
 
     <string name="settings_title">Réglages</string>
-    <string name="settings_back">Retour</string>
     <string name="settings_refresh_interval_title">Actualisation de l’icône</string>
     <string name="settings_refresh_interval_disabled">Cochez « Se souvenir de moi » à la connexion pour actualiser l’icône en arrière-plan.</string>
     <string name="settings_refresh_interval_15_minutes">Toutes les 15 minutes</string>

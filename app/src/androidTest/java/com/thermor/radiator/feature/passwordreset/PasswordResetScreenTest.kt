@@ -91,7 +91,7 @@ class PasswordResetScreenTest {
         var backs = 0
         show(PasswordResetUiState(), PasswordResetActions(onBack = { backs++ }))
 
-        composeRule.onNodeWithContentDescription(text(R.string.password_reset_back)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.back)).performClick()
 
         assertEquals(1, backs)
     }

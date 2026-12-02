@@ -57,6 +57,7 @@ Code is organized **by feature**, with shared code in dedicated packages:
 com.thermor.radiator
 ├── MainActivity.kt          entry point
 ├── ui/theme/                Compose theme (colors, typography)
+├── ui/component/            composables shared by several screens
 ├── core/                    code shared by several features (network, storage, utilities)
 └── feature/<name>/          one package per feature, e.g. feature/login, feature/radiators
     ├── <Name>Screen.kt      composables
