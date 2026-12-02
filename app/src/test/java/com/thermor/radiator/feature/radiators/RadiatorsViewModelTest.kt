@@ -223,6 +223,24 @@ class RadiatorsViewModelTest {
         }
 
     @Test
+    fun `a new setpoint press while one is being confirmed clears the pending state of the first`() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            controller.answers += CompletableDeferred() // Never confirmed.
+
+            viewModel.changeSetpoint(salon.id, steps = 1)
+            advanceTimeBy(3.seconds)
+            runCurrent()
+            assertEquals(setOf(salon.id), viewModel.uiState.value.pendingCommands)
+
+            viewModel.changeSetpoint(salon.id, steps = 1)
+            runCurrent()
+
+            assertEquals(emptySet<String>(), viewModel.uiState.value.pendingCommands)
+            assertEquals(mapOf(salon.id to 22.0), viewModel.uiState.value.draftSetpoints)
+        }
+
+    @Test
     fun `a failed setpoint goes back to the radiator's setpoint`() =
         runTest(dispatcher) {
             val viewModel = loadedViewModel()
