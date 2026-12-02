@@ -1,5 +1,7 @@
 package com.thermor.radiator.feature.login.data
 
+import com.thermor.radiator.core.network.ATLANTIC_API_URL
+import com.thermor.radiator.core.network.COZYTOUCH_CLIENT_CREDENTIALS
 import com.thermor.radiator.core.network.OVERKIZ_API_URL
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -169,16 +171,6 @@ class OverkizLoginRepository(
     )
 
     companion object {
-        const val ATLANTIC_API_URL = "https://apis.groupe-atlantic.com/"
-
-        /**
-         * OAuth client credentials of the Cozytouch app, already Base64-encoded. They identify the app,
-         * not the user: they ship in every copy of the Cozytouch app and in open source clients such as
-         * pyoverkiz, so they are not a secret.
-         */
-        private const val COZYTOUCH_CLIENT_CREDENTIALS =
-            "Q3RfMUpWeVRtSUxYOEllZkE3YVVOQmpGblpVYToyRWNORHpfZHkzNDJVSnFvMlo3cFNKTnZVdjBh"
-
         /** Cozytouch accounts belong to this Atlantic user directory. */
         private const val ATLANTIC_USERNAME_PREFIX = "GA-PRIVATEPERSON/"
         private const val INVALID_GRANT = "invalid_grant"
