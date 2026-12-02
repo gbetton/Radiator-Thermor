@@ -106,4 +106,21 @@ class LoginScreenTest {
         composeRule.onNodeWithText(text(R.string.login_username_missing)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.login_password_missing)).assertIsDisplayed()
     }
+
+    @Test
+    fun theForgotPasswordLinkIsForwarded() {
+        var clicks = 0
+        show(LoginUiState(), LoginActions(onForgotPassword = { clicks++ }))
+
+        composeRule.onNodeWithText(text(R.string.login_forgot_password)).performClick()
+
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun aMessageShowsAfterAPasswordReset() {
+        show(LoginUiState(passwordResetDone = true))
+
+        composeRule.onNodeWithText(text(R.string.login_password_reset_done)).assertIsDisplayed()
+    }
 }

@@ -31,6 +31,8 @@ data class LoginUiState(
     val usernameMissing: Boolean = false,
     val passwordMissing: Boolean = false,
     val error: LoginError? = null,
+    /** True after a password reset, until the user edits the form or signs in. */
+    val passwordResetDone: Boolean = false,
     /** Username of the signed-in account, or null while signed out. */
     val signedInAs: String? = null,
 )
@@ -69,11 +71,25 @@ class LoginViewModel(
     }
 
     fun onUsernameChange(username: String) {
-        _uiState.update { it.copy(username = username, usernameMissing = false, error = null) }
+        _uiState.update {
+            it.copy(
+                username = username,
+                usernameMissing = false,
+                error = null,
+                passwordResetDone = false,
+            )
+        }
     }
 
     fun onPasswordChange(password: String) {
-        _uiState.update { it.copy(password = password, passwordMissing = false, error = null) }
+        _uiState.update {
+            it.copy(
+                password = password,
+                passwordMissing = false,
+                error = null,
+                passwordResetDone = false,
+            )
+        }
     }
 
     fun onRememberCredentialsChange(remember: Boolean) {
@@ -90,7 +106,7 @@ class LoginViewModel(
             _uiState.update { it.copy(usernameMissing = usernameMissing, passwordMissing = passwordMissing) }
             return
         }
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        _uiState.update { it.copy(isLoading = true, error = null, passwordResetDone = false) }
         viewModelScope.launch {
             when (val result = loginRepository.login(credentials)) {
                 LoginResult.Success -> onSignedIn(credentials, state.rememberCredentials)
@@ -107,6 +123,20 @@ class LoginViewModel(
             _uiState.update {
                 it.copy(username = "", password = "", rememberCredentials = false, hasSavedCredentials = false)
             }
+        }
+    }
+
+    /** Called after a password reset: the user signs in again with [email] and the new password. */
+    fun onPasswordReset(email: String) {
+        _uiState.update {
+            it.copy(
+                username = email,
+                password = "",
+                usernameMissing = false,
+                passwordMissing = false,
+                error = null,
+                passwordResetDone = true,
+            )
         }
     }
 

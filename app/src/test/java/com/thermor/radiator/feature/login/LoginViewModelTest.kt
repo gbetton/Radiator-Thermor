@@ -184,6 +184,24 @@ class LoginViewModelTest {
             assertEquals("", state.password)
         }
 
+    @Test
+    fun `after a password reset the address is filled in and a message shows until the form changes`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            fillForm(viewModel, remember = false)
+
+            viewModel.onPasswordReset("john@example.com")
+
+            val state = viewModel.uiState.value
+            assertEquals("john@example.com", state.username)
+            assertEquals("", state.password)
+            assertTrue(state.passwordResetDone)
+
+            viewModel.onPasswordChange("n3w")
+            assertFalse(viewModel.uiState.value.passwordResetDone)
+        }
+
     private fun fillForm(
         viewModel: LoginViewModel,
         remember: Boolean,

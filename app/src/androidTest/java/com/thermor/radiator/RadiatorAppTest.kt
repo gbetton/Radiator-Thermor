@@ -2,6 +2,7 @@ package com.thermor.radiator
 
 import android.Manifest
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,6 +17,10 @@ import com.thermor.radiator.feature.login.data.CredentialStore
 import com.thermor.radiator.feature.login.data.Credentials
 import com.thermor.radiator.feature.login.data.LoginRepository
 import com.thermor.radiator.feature.login.data.LoginResult
+import com.thermor.radiator.feature.passwordreset.PasswordResetViewModel
+import com.thermor.radiator.feature.passwordreset.data.PasswordResetRepository
+import com.thermor.radiator.feature.passwordreset.data.PasswordResetResult
+import com.thermor.radiator.feature.passwordreset.data.ResetToken
 import com.thermor.radiator.feature.radiators.RadiatorsViewModel
 import com.thermor.radiator.feature.radiators.data.CommandResult
 import com.thermor.radiator.feature.radiators.data.OperatingState
@@ -49,8 +54,9 @@ class RadiatorAppTest {
 
     private fun text(id: Int) = composeRule.activity.getString(id)
 
-    private fun signIn(repository: RadiatorRepository) {
-        val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
+    private val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
+
+    private fun setContentSignedOut(repository: RadiatorRepository = OneRadiatorRepository()) {
         val radiatorsViewModel = RadiatorsViewModel(repository, NoOpController(), notifier)
         val settingsViewModel = SettingsViewModel(DefaultIntervalStore(), NoCredentialStore(), NoOpScheduler())
         composeRule.setContent {
@@ -59,13 +65,39 @@ class RadiatorAppTest {
                     loginViewModel = loginViewModel,
                     radiatorsViewModel = { radiatorsViewModel },
                     settingsViewModel = { settingsViewModel },
+                    passwordResetViewModel = { _, email ->
+                        remember { PasswordResetViewModel(SucceedingPasswordReset(), email) }
+                    },
                 )
             }
         }
+    }
 
+    private fun signIn(repository: RadiatorRepository) {
+        setContentSignedOut(repository)
         composeRule.onNodeWithText(text(R.string.login_username)).performTextInput("jane@example.com")
         composeRule.onNodeWithText(text(R.string.login_password)).performTextInput("s3cret")
         composeRule.onNodeWithText(text(R.string.login_submit)).performClick()
+    }
+
+    @Test
+    fun aPasswordResetStartsWithTheTypedAddressAndEndsOnTheLoginScreen() {
+        setContentSignedOut()
+        composeRule.onNodeWithText(text(R.string.login_username)).performTextInput("jane@example.com")
+
+        composeRule.onNodeWithText(text(R.string.login_forgot_password)).performClick()
+        composeRule.onNodeWithText(text(R.string.password_reset_title)).assertIsDisplayed()
+        composeRule.onNodeWithText("jane@example.com").assertIsDisplayed()
+
+        composeRule.onNodeWithText(text(R.string.password_reset_send_code)).performClick()
+        composeRule.onNodeWithText(text(R.string.password_reset_code)).performTextInput("123456")
+        composeRule.onNodeWithText(text(R.string.password_reset_validate_code)).performClick()
+        composeRule.onNodeWithText(text(R.string.password_reset_password)).performTextInput("n3w")
+        composeRule.onNodeWithText(text(R.string.password_reset_confirmation)).performTextInput("n3w")
+        composeRule.onNodeWithText(text(R.string.password_reset_save)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.login_password_reset_done)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.login_title)).assertIsDisplayed()
     }
 
     @Test
@@ -116,6 +148,20 @@ class RadiatorAppTest {
     private class OneRadiatorRepository : RadiatorRepository {
         override suspend fun radiators() =
             RadiatorsResult.Success(listOf(Radiator("io://g/1#1", "Salon", 20.0, OperatingState.ON, 21.0)))
+    }
+
+    private class SucceedingPasswordReset : PasswordResetRepository {
+        override suspend fun requestCode(email: String) = PasswordResetResult.Success(Unit)
+
+        override suspend fun validateCode(
+            email: String,
+            code: String,
+        ) = PasswordResetResult.Success(ResetToken("reset-token", "uuid-1"))
+
+        override suspend fun updatePassword(
+            token: ResetToken,
+            password: String,
+        ) = PasswordResetResult.Success(Unit)
     }
 
     private class ExpiredSessionRepository : RadiatorRepository {
