@@ -27,6 +27,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -154,6 +155,17 @@ private fun RadiatorList(
     state: RadiatorsUiState,
     actions: RadiatorsActions,
 ) {
+    // Computed again only when the radiators change, not when a command or a draft setpoint changes.
+    val ordered = remember(state.radiators) { state.radiators.inDisplayOrder() }
+    val sharedRooms =
+        remember(state.radiators) {
+            state.radiators
+                .mapNotNull { it.room }
+                .groupingBy { it }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+        }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -162,14 +174,7 @@ private fun RadiatorList(
         state.error?.let { error ->
             item { ErrorMessage(error = error, actions = actions) }
         }
-        val sharedRooms =
-            state.radiators
-                .mapNotNull { it.room }
-                .groupingBy { it }
-                .eachCount()
-                .filterValues { it > 1 }
-                .keys
-        items(state.radiators.inDisplayOrder(), key = { it.id }) { radiator ->
+        items(ordered, key = { it.id }) { radiator ->
             RadiatorCard(
                 radiator = radiator,
                 showDeviceName = radiator.room in sharedRooms,
