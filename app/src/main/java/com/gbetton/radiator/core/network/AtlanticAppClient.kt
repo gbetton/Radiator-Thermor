@@ -1,8 +1,5 @@
 package com.gbetton.radiator.core.network
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -58,23 +55,13 @@ class AtlanticAppClient(
     private fun appToken(): String = appToken ?: requestAppToken().also { appToken = it }
 
     private fun requestAppToken(): String {
-        val request =
-            Request
-                .Builder()
-                .url(atlanticApiUrl.resolveOrThrow("token"))
-                .header("Authorization", "Basic $COZYTOUCH_CLIENT_CREDENTIALS")
-                .post(FormBody.Builder().add("grant_type", "client_credentials").build())
-                .build()
+        val request = AtlanticTokens.request(atlanticApiUrl, AtlanticTokens.clientCredentialsGrant())
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw AppTokenException()
-            response.parseOrNull<TokenBody>()?.accessToken?.takeIf { it.isNotEmpty() } ?: throw AppTokenException()
+            response.parseOrNull<AtlanticTokens.Response>()?.accessToken?.takeIf { it.isNotEmpty() }
+                ?: throw AppTokenException()
         }
     }
-
-    @Serializable
-    private data class TokenBody(
-        @SerialName("access_token") val accessToken: String? = null,
-    )
 }
 
 /** The Atlantic API refused to give the app a token: the service is unavailable. */

@@ -4,7 +4,7 @@ import com.gbetton.radiator.core.network.ATLANTIC_API_URL
 import com.gbetton.radiator.core.network.ApiJson
 import com.gbetton.radiator.core.network.AppTokenException
 import com.gbetton.radiator.core.network.AtlanticAppClient
-import com.gbetton.radiator.core.network.HttpStatus
+import com.gbetton.radiator.core.network.isTransientError
 import com.gbetton.radiator.core.network.parseOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -88,8 +88,9 @@ class AtlanticPasswordResetRepository(
 
     private fun failOnError(response: Response) {
         if (response.isSuccessful) return
-        val transient = response.code == HttpStatus.TOO_MANY_REQUESTS || response.code >= HttpStatus.SERVER_ERROR
-        throw ResetException(if (transient) PasswordResetError.SERVICE_UNAVAILABLE else PasswordResetError.REJECTED)
+        throw ResetException(
+            if (response.isTransientError) PasswordResetError.SERVICE_UNAVAILABLE else PasswordResetError.REJECTED,
+        )
     }
 
     private class ResetException(

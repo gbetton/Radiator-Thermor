@@ -1,7 +1,7 @@
 package com.gbetton.radiator.feature.login.data
 
 import com.gbetton.radiator.core.network.ATLANTIC_API_URL
-import com.gbetton.radiator.core.network.COZYTOUCH_CLIENT_CREDENTIALS
+import com.gbetton.radiator.core.network.AtlanticTokens
 import com.gbetton.radiator.core.network.HttpStatus
 import com.gbetton.radiator.core.network.OVERKIZ_API_URL
 import com.gbetton.radiator.core.network.parseOrNull
@@ -9,7 +9,6 @@ import com.gbetton.radiator.core.network.resolveOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -48,23 +47,14 @@ class OverkizLoginRepository(
         }
 
     private fun requestAccessToken(credentials: Credentials): String {
-        val form =
-            FormBody
-                .Builder()
-                .add("grant_type", "password")
-                .add("username", ATLANTIC_USERNAME_PREFIX + credentials.username)
-                .add("password", credentials.password)
-                .build()
         val request =
-            Request
-                .Builder()
-                .url(atlanticApiUrl.resolveOrThrow("token"))
-                .header("Authorization", "Basic $COZYTOUCH_CLIENT_CREDENTIALS")
-                .post(form)
-                .build()
+            AtlanticTokens.request(
+                atlanticApiUrl,
+                AtlanticTokens.passwordGrant(credentials.username, credentials.password),
+            )
         return client.newCall(request).execute().use { response ->
             failOnTransientError(response)
-            val token = response.parseOrNull<TokenResponse>()
+            val token = response.parseOrNull<AtlanticTokens.Response>()
             val accessToken = token?.accessToken
             when {
                 token?.error == INVALID_GRANT -> throw LoginException(LoginError.INVALID_CREDENTIALS)
@@ -144,12 +134,6 @@ class OverkizLoginRepository(
     ) : Exception(error.name)
 
     @Serializable
-    private data class TokenResponse(
-        @SerialName("access_token") val accessToken: String? = null,
-        val error: String? = null,
-    )
-
-    @Serializable
     private data class OverkizLoginResponse(
         val success: Boolean = false,
     )
@@ -160,8 +144,6 @@ class OverkizLoginRepository(
     )
 
     companion object {
-        /** Cozytouch accounts belong to this Atlantic user directory. */
-        private const val ATLANTIC_USERNAME_PREFIX = "GA-PRIVATEPERSON/"
         private const val INVALID_GRANT = "invalid_grant"
     }
 }

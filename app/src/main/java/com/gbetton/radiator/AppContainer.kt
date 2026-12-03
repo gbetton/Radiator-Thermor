@@ -5,6 +5,8 @@ import com.gbetton.radiator.core.network.InMemoryCookieJar
 import com.gbetton.radiator.core.security.KeystoreStringCipher
 import com.gbetton.radiator.feature.addradiator.data.OverkizRadiatorPairing
 import com.gbetton.radiator.feature.addradiator.data.RadiatorPairing
+import com.gbetton.radiator.feature.createaccount.data.AccountCreationRepository
+import com.gbetton.radiator.feature.createaccount.data.AtlanticAccountCreationRepository
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.EncryptedCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginRepository
@@ -46,6 +48,8 @@ class AppContainer(
     val loginRepository: LoginRepository by lazy { OverkizLoginRepository(httpClient) }
 
     val passwordResetRepository: PasswordResetRepository by lazy { AtlanticPasswordResetRepository(httpClient) }
+
+    val accountCreationRepository: AccountCreationRepository by lazy { AtlanticAccountCreationRepository(httpClient) }
 
     val radiatorRepository: RadiatorRepository by lazy { OverkizRadiatorRepository(httpClient) }
 

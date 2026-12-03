@@ -9,3 +9,6 @@ const val ATLANTIC_API_URL = "https://apis.groupe-atlantic.com/"
  * they are not a secret.
  */
 const val COZYTOUCH_CLIENT_CREDENTIALS = "Q3RfMUpWeVRtSUxYOEllZkE3YVVOQmpGblpVYToyRWNORHpfZHkzNDJVSnFvMlo3cFNKTnZVdjBh"
+
+/** Cozytouch accounts belong to this Atlantic user directory: it prefixes the email address when signing in. */
+const val ATLANTIC_USERNAME_PREFIX = "GA-PRIVATEPERSON/"
