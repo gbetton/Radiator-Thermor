@@ -151,6 +151,24 @@
     <string name="add_radiator_error_several_radiators">Plusieurs radiateurs sont en connexion. Ajoutez-les un par un.</string>
     <string name="add_radiator_error_unsupported">Cet appareil n’est pas un radiateur Thermor io pris en charge.</string>
     <string name="add_radiator_error_failed">L’ajout du radiateur a échoué. Réessayez.</string>
+    <string name="add_bridge_title">Ajouter un bridge</string>
+    <string name="add_bridge_checking">Recherche du bridge du compte…</string>
+    <string name="add_bridge_prepare">Branchez le bridge Cozytouch sur secteur, puis reliez-le à votre box Internet avec le câble fourni. Attendez que son voyant soit fixe.</string>
+    <string name="add_bridge_next">Suivant</string>
+    <string name="add_bridge_pin_explanation">Saisissez le code PIN imprimé sur l’étiquette du bridge, ou scannez son QR code.</string>
+    <string name="add_bridge_pin">Code PIN</string>
+    <string name="add_bridge_pin_incomplete">Le code PIN compte 12 chiffres.</string>
+    <string name="add_bridge_scan">Scanner le QR code</string>
+    <string name="add_bridge_scan_no_pin">Ce QR code ne contient pas de code PIN. Saisissez-le.</string>
+    <string name="add_bridge_scan_unavailable">Le scan n’est pas disponible sur ce téléphone. Saisissez le code PIN.</string>
+    <string name="add_bridge_submit">Ajouter le bridge</string>
+    <string name="add_bridge_progress">Ajout du bridge… Cela peut prendre quelques minutes.</string>
+    <string name="add_bridge_error_network">Impossible de joindre le serveur. Vérifiez votre connexion Internet, puis réessayez.</string>
+    <string name="add_bridge_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
+    <string name="add_bridge_error_session_expired">Votre session a expiré. Reconnectez-vous pour ajouter un bridge.</string>
+    <string name="add_bridge_error_rejected">Ce bridge a été refusé. Vérifiez le code PIN, ou détachez le bridge de l’autre compte.</string>
+    <string name="add_bridge_error_failed">Le bridge n’a pas pu être ajouté. Vérifiez qu’il est branché, puis réessayez.</string>
+    <string name="add_bridge_error_timeout">Le bridge ne répond pas. Vérifiez qu’il est relié à votre box Internet, puis réessayez.</string>
     <string name="add_bridge_home_name">Maison</string>
 
     <!-- Progress of a screen that walks the user through steps, such as the password reset. -->
