@@ -28,6 +28,7 @@ import com.gbetton.radiator.feature.radiators.data.CommandResult
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.Radiator
 import com.gbetton.radiator.feature.radiators.data.RadiatorController
+import com.gbetton.radiator.feature.radiators.data.RadiatorOrderStore
 import com.gbetton.radiator.feature.radiators.data.RadiatorRepository
 import com.gbetton.radiator.feature.radiators.data.RadiatorsError
 import com.gbetton.radiator.feature.radiators.data.RadiatorsResult
@@ -60,7 +61,8 @@ class RadiatorAppTest {
     private val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
 
     private fun setContentSignedOut(repository: RadiatorRepository = OneRadiatorRepository()) {
-        val radiatorsViewModel = RadiatorsViewModel(repository, NoOpController(), notifier, NoAutoStops())
+        val radiatorsViewModel =
+            RadiatorsViewModel(repository, NoOpController(), notifier, NoAutoStops(), NoOrderStore())
         val settingsViewModel = SettingsViewModel(DefaultIntervalStore(), NoCredentialStore(), NoOpScheduler())
         composeRule.setContent {
             RadiatorTheme {
@@ -203,6 +205,12 @@ class RadiatorAppTest {
         override fun start() = Unit
 
         override fun stop() = Unit
+    }
+
+    private class NoOrderStore : RadiatorOrderStore {
+        override fun load() = emptyList<String>()
+
+        override fun save(order: List<String>) = Unit
     }
 
     private class NoAutoStops : AutoStops {

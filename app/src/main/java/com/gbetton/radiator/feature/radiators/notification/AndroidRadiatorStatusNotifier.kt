@@ -14,14 +14,16 @@ import androidx.core.content.ContextCompat
 import com.gbetton.radiator.MainActivity
 import com.gbetton.radiator.R
 import com.gbetton.radiator.feature.radiators.data.Radiator
+import com.gbetton.radiator.feature.radiators.data.RadiatorOrderStore
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Shows the heating status as an ongoing, silent notification, so its icon stays in the status bar
- * while at least one radiator is on. Tapping it opens the app.
+ * while at least one radiator is on. Tapping it opens the app. Rooms follow the order kept in [orderStore].
  */
 class AndroidRadiatorStatusNotifier(
     private val context: Context,
+    private val orderStore: RadiatorOrderStore,
 ) : RadiatorStatusNotifier {
     private val notifications = NotificationManagerCompat.from(context)
 
@@ -29,7 +31,7 @@ class AndroidRadiatorStatusNotifier(
     private val channelCreated = AtomicBoolean(false)
 
     override fun update(radiators: List<Radiator>) {
-        val status = radiators.heatingStatus()
+        val status = radiators.heatingStatus(orderStore.load())
         // Android 13 and later need the user's permission to show notifications.
         val allowed =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

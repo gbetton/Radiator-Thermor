@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.gbetton.radiator.R
@@ -44,10 +45,13 @@ import java.time.LocalTime
  * while it heats, its setpoint with − and + buttons and its end time ([endTime], [stopScheduled]), and the
  * failure of its last automatic stop ([failedStop]).
  * [showDeviceName] adds the radiator's own name under the room, to tell apart radiators of the same room.
+ * [elevation] raises the card, for example while the user drags it.
  */
 @Composable
 fun RadiatorCard(
     radiator: Radiator,
+    modifier: Modifier = Modifier,
+    elevation: Dp = 0.dp,
     showDeviceName: Boolean = false,
     commandState: RadiatorCommandState = RadiatorCommandState(),
     onPowerChange: (Boolean) -> Unit = {},
@@ -58,7 +62,8 @@ fun RadiatorCard(
     failedStop: LocalTime? = null,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = elevation),
         colors =
             CardDefaults.cardColors(
                 // Slightly see-through, so the embers background still shows around the text.
