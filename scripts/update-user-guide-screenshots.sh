@@ -15,7 +15,7 @@ if [[ -n ${ANDROID_HOME:-} ]]; then
 else
   adb=$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")
 fi
-remote_dir=/sdcard/Android/data/com.thermor.radiator/files/user-guide
+remote_dir=/sdcard/Android/data/com.gbetton.radiator/files/user-guide
 local_dir=docs/user-guide
 
 ./gradlew -q installDebug installDebugAndroidTest
@@ -23,8 +23,8 @@ local_dir=docs/user-guide
 
 # Run through am instrument rather than connectedDebugAndroidTest, which uninstalls the app, and its
 # files with it, before they can be copied.
-result=$("$adb" shell am instrument -w -e userGuide true -e class com.thermor.radiator.UserGuideScreenshots \
-  com.thermor.radiator.test/androidx.test.runner.AndroidJUnitRunner)
+result=$("$adb" shell am instrument -w -e userGuide true -e class com.gbetton.radiator.UserGuideScreenshots \
+  com.gbetton.radiator.test/androidx.test.runner.AndroidJUnitRunner)
 echo "$result" | tail -3
 if [[ $result != *"OK ("* ]]; then
   echo "The screenshot test failed" >&2

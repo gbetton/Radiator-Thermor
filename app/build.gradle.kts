@@ -17,7 +17,7 @@ val appVersionCode =
 val releaseKeystoreFile = providers.environmentVariable("RELEASE_KEYSTORE_FILE").orNull
 
 android {
-    namespace = "com.thermor.radiator"
+    namespace = "com.gbetton.radiator"
     // Recent AndroidX libraries require compiling against API 37.2. This only makes newer APIs
     // available at compile time; runtime behavior is still set by targetSdk.
     compileSdk {
@@ -28,7 +28,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.thermor.radiator"
+        applicationId = "com.gbetton.radiator"
         minSdk = 26
         targetSdk = 37
         versionCode = appVersionCode
