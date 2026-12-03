@@ -1,7 +1,7 @@
 name: Bug
 description: Report something the app does wrong
 labels: [bug]
-projects: ["labot07/1"]
+projects: ["gbetton/1"]
 body:
   - type: textarea
     id: summary
