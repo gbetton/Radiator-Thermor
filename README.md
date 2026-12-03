@@ -13,9 +13,11 @@ The screenshots show made-up radiators.
 
 Sign in with the email address and password of your Cozytouch account, then tap **Se connecter** (sign in).
 
-- **Se souvenir de moi** (remember me) keeps your credentials, encrypted on the phone, so the form is already
-  filled in next time. It also lets the app check your radiators in the background for the status bar icon
-  (see [Status bar icon](#status-bar-icon)).
+- **Se souvenir de moi** (remember me) keeps your credentials, encrypted on the phone. The app then signs in on
+  its own: at launch, behind a **Connexion…** (signing in) screen, and whenever the session expires. It also
+  lets the app check your radiators in the background for the status bar icon (see
+  [Status bar icon](#status-bar-icon)). If signing in on its own fails, the sign-in screen says so, with the form
+  filled in.
 - **Supprimer les identifiants enregistrés** (delete saved credentials) erases them from the phone.
 - **Mot de passe oublié ?** (forgot password) opens the [password reset](#reset-a-forgotten-password).
 - **Créer un compte** (create an account) opens the [account creation](#create-an-account).
@@ -97,6 +99,11 @@ The gear icon at the top of the radiator list opens the settings (**Réglages**)
 
 **Actualisation de l’icône** (icon refresh) sets how often the background check refreshes the status bar icon:
 every 15 minutes, every 30 minutes or every hour.
+
+The icon to the right of the **Réglages** title logs you out (**Se déconnecter**) and returns to the sign-in
+screen. Your credentials stay saved to fill the form in, but the app no longer signs in on its own until you sign
+in again. While automatic stops are scheduled (see [Turn a radiator off at an end time](#turn-a-radiator-off-at-an-end-time)),
+logging out is refused: turn those radiators off first.
 
 <br clear="right">
 
