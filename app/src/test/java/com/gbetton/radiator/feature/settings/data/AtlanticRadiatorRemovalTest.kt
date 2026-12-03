@@ -1,13 +1,13 @@
 package com.gbetton.radiator.feature.settings.data
 
 import com.gbetton.radiator.core.network.AtlanticServerRule
+import com.gbetton.radiator.core.network.assertAtlanticCall
 import com.gbetton.radiator.feature.login.data.AtlanticTokenStore
 import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.FakeCredentialStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
-import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -42,17 +42,6 @@ class AtlanticRadiatorRemovalTest {
         )
     }
 
-    private fun RecordedRequest.assertCall(
-        method: String,
-        path: String,
-        operationId: String,
-    ) {
-        assertEquals(method, this.method)
-        assertEquals(path, url.encodedPath)
-        assertEquals("Bearer user-token", headers["Authorization"])
-        assertEquals(operationId, headers["X-Operation-ID"])
-    }
-
     @Test
     fun `the sensor then the radiator are deleted, then its zone left empty`() =
         runTest {
@@ -66,13 +55,13 @@ class AtlanticRadiatorRemovalTest {
 
             assertEquals(RemovalResult.Success, removal().remove("io://1234-5678-9012/111#1"))
 
-            server.takeRequest().assertCall(
+            server.takeRequest().assertAtlanticCall(
                 "GET",
                 "/atlantic/magellan/gateways/",
                 "GacomaWcfService.GatewayService.GetGateways",
             )
             val devices = server.takeRequest()
-            devices.assertCall(
+            devices.assertAtlanticCall(
                 "GET",
                 "/atlantic/magellan/devices/",
                 "GacomaWcfService.DeviceService.GetAllLinkedToGatewayId",
@@ -80,22 +69,26 @@ class AtlanticRadiatorRemovalTest {
             assertEquals("7", devices.url.queryParameter("gatewayId"))
             server
                 .takeRequest()
-                .assertCall(
+                .assertAtlanticCall(
                     "DELETE",
                     "/atlantic/magellan/cozytouch/devices/12",
                     "GacomaWcfService.DeviceService.DeleteDevice",
                 )
             server
                 .takeRequest()
-                .assertCall(
+                .assertAtlanticCall(
                     "DELETE",
                     "/atlantic/magellan/cozytouch/devices/11",
                     "GacomaWcfService.DeviceService.DeleteDevice",
                 )
             val zones = server.takeRequest()
-            zones.assertCall("GET", "/atlantic/magellan/zones/", "GacomaWcfService.ZoneService.GetZoneFromSetup")
+            zones.assertAtlanticCall(
+                "GET",
+                "/atlantic/magellan/zones/",
+                "GacomaWcfService.ZoneService.GetZoneFromSetup",
+            )
             assertEquals("3", zones.url.queryParameter("setupId"))
-            server.takeRequest().assertCall(
+            server.takeRequest().assertAtlanticCall(
                 "DELETE",
                 "/atlantic/magellan/zones/5",
                 "GacomaWcfService.ZoneService.DeleteZone",
