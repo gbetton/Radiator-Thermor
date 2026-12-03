@@ -38,7 +38,7 @@ These are the defaults for this project. Change them through a pull request that
 
 | Element | Convention | Example |
 | --- | --- | --- |
-| Packages | lowercase, no underscores | `com.thermor.radiator.feature.login` |
+| Packages | lowercase, no underscores | `com.gbetton.radiator.feature.login` |
 | Classes, interfaces, objects | `PascalCase` | `RadiatorRepository` |
 | Functions, properties, variables | `camelCase` | `refreshRadiators()` |
 | Constants (`const val`, top-level immutable values) | `UPPER_SNAKE_CASE` | `DEFAULT_END_TIME` |
@@ -54,7 +54,7 @@ These are the defaults for this project. Change them through a pull request that
 Code is organized **by feature**, with shared code in dedicated packages:
 
 ```
-com.thermor.radiator
+com.gbetton.radiator
 ├── MainActivity.kt          entry point
 ├── ui/theme/                Compose theme (colors, typography)
 ├── ui/component/            composables shared by several screens
