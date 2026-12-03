@@ -42,6 +42,8 @@ class EncryptedCredentialStore(
         }
     }
 
+    override fun hasSaved(): Boolean = preferences.contains(KEY_USERNAME) && preferences.contains(KEY_PASSWORD)
+
     companion object {
         const val PREFERENCES_NAME = "cozytouch_credentials"
         const val KEY_ALIAS = "cozytouch_credentials_key"

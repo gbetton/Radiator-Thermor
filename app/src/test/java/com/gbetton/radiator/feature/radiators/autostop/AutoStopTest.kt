@@ -87,6 +87,16 @@ class AutoStopTest {
     }
 
     @Test
+    fun `the scheduled stops are named by the title saved when they were scheduled`() {
+        autoStop.arm(chambre, "Chambre")
+
+        assertEquals(listOf("Chambre"), autoStop.scheduledStopTitles)
+
+        autoStop.disarm(chambre)
+        assertEquals(emptyList<String>(), autoStop.scheduledStopTitles)
+    }
+
+    @Test
     fun `turning off from the app cancels the stop and resets the end time to 23 00`() {
         autoStop.setEndTime(chambre, "Chambre", LocalTime.of(21, 15))
 

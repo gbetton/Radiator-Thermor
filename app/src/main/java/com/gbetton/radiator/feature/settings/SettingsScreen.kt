@@ -47,11 +47,13 @@ import com.gbetton.radiator.ui.theme.RadiatorTheme
 
 /**
  * Settings: connects [SettingsScreen] to its [SettingsViewModel]; the system back gesture closes it too.
- * [radiators] are those of the radiator list, which refreshes from [SettingsViewModel.removals].
+ * [radiators] are those of the radiator list, which refreshes from [SettingsViewModel.removals]. [onLogOut]
+ * runs when the user logs out.
  */
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
+    onLogOut: () -> Unit,
     radiators: List<Radiator>,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
@@ -59,6 +61,7 @@ fun SettingsRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(onBack = onBack)
     LaunchedEffect(radiators) { viewModel.onRadiatorsChanged(radiators) }
+    LaunchedEffect(viewModel) { viewModel.logouts.collect { onLogOut() } }
     DisposableEffect(viewModel) {
         viewModel.onShow()
         onDispose { viewModel.onLeave() }
@@ -74,8 +77,15 @@ fun SettingsRoute(
                 onConfirm = viewModel::confirmRemoval,
                 onCancel = viewModel::cancelRemoval,
             ),
+        logoutActions = LogoutActions(onLogOut = viewModel::requestLogout, onDismiss = viewModel::dismissLogoutBlocked),
     )
 }
+
+/** User actions to log out: the icon, and closing the dialog that refuses it. */
+data class LogoutActions(
+    val onLogOut: () -> Unit = {},
+    val onDismiss: () -> Unit = {},
+)
 
 /** User actions to remove a radiator: ask, then confirm or cancel in the dialog. */
 data class RadiatorRemovalActions(
@@ -91,9 +101,17 @@ fun SettingsScreen(
     onRefreshIntervalSelected: (RefreshInterval) -> Unit,
     modifier: Modifier = Modifier,
     removalActions: RadiatorRemovalActions = RadiatorRemovalActions(),
+    logoutActions: LogoutActions = LogoutActions(),
 ) {
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        BackHeader(title = stringResource(R.string.settings_title), onBack = onBack)
+        BackHeader(title = stringResource(R.string.settings_title), onBack = onBack) {
+            IconButton(onClick = logoutActions.onLogOut) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_logout),
+                    contentDescription = stringResource(R.string.settings_log_out),
+                )
+            }
+        }
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -123,6 +141,7 @@ fun SettingsScreen(
         }
     }
     state.radiatorToRemove?.let { RemovalDialog(radiator = it, actions = removalActions) }
+    if (state.logoutBlockedBy.isNotEmpty()) LogoutBlockedDialog(state.logoutBlockedBy, logoutActions.onDismiss)
 }
 
 @Composable
@@ -222,6 +241,24 @@ private fun RemovalDialog(
         },
         dismissButton = {
             TextButton(onClick = actions.onCancel) { Text(stringResource(R.string.settings_remove_cancel)) }
+        },
+    )
+}
+
+/** Explains that automatic stops, which sign in again on their own, keep the user from logging out. */
+@Composable
+private fun LogoutBlockedDialog(
+    radiators: List<String>,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_log_out_blocked_title)) },
+        text = { Text(stringResource(R.string.settings_log_out_blocked_text, radiators.joinToString(", "))) },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+            ) { Text(stringResource(R.string.settings_log_out_blocked_ok)) }
         },
     )
 }

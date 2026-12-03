@@ -33,6 +33,9 @@ class AutoStop(
             failedStop = store.failedStop(radiatorId),
         )
 
+    override val scheduledStopTitles: List<String>
+        get() = store.scheduledStops().keys.map { store.title(it) ?: it }
+
     override fun clearFailedStop(radiatorId: String) {
         store.setFailedStop(radiatorId, null)
     }
@@ -182,6 +185,9 @@ interface AutoStops {
      * user to the "Alarms & reminders" settings once.
      */
     fun shouldAskExactAlarmPermission(): Boolean
+
+    /** Names of the radiators whose automatic stop is scheduled, as saved when it was scheduled. */
+    val scheduledStopTitles: List<String>
 }
 
 /** Sets and cancels the alarms of automatic stops. */

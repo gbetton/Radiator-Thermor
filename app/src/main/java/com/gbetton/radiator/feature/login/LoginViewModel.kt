@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.radiator.appContainer
+import com.gbetton.radiator.feature.login.data.AutoReconnectStore
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.LoginError
@@ -34,6 +35,10 @@ data class LoginUiState(
     val confirmation: LoginConfirmation? = null,
     /** Username of the signed-in account, or null while signed out. */
     val signedInAs: String? = null,
+    /** True while the app signs in on its own at launch, with the remembered credentials. */
+    val isReconnecting: Boolean = false,
+    /** True when signing in on its own failed: [error] tells why, until the user edits the form or signs in. */
+    val reconnectFailed: Boolean = false,
 )
 
 /** Why the user is back on the login screen, from another screen. */
@@ -54,14 +59,40 @@ class LoginViewModel(
     private val loginRepository: LoginRepository,
     private val credentialStore: CredentialStore,
     private val statusScheduler: RadiatorStatusScheduler,
+    private val autoReconnect: AutoReconnectStore,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(LoginUiState())
+    // Known from the first frame, so the login form never shows for a moment before « Connexion… ».
+    private val _uiState =
+        MutableStateFlow(LoginUiState(isReconnecting = autoReconnect.enabled && credentialStore.hasSaved()))
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            val saved = withContext(ioDispatcher) { credentialStore.load() } ?: return@launch
+            val (saved, reconnect) = withContext(ioDispatcher) { credentialStore.load() to autoReconnect.enabled }
+            if (saved == null || !reconnect) _uiState.update { it.copy(isReconnecting = false) }
+            if (saved == null) return@launch
+            if (reconnect) {
+                // Signs in on its own with the remembered credentials, unless the user logged out last time.
+                _uiState.update { it.copy(isReconnecting = true) }
+                when (val result = loginRepository.login(saved)) {
+                    LoginResult.Success -> {
+                        onSignedIn(saved, remember = true)
+                        _uiState.update { it.copy(isReconnecting = false) }
+                        return@launch
+                    }
+
+                    is LoginResult.Failure -> {
+                        _uiState.update {
+                            it.copy(
+                                isReconnecting = false,
+                                reconnectFailed = true,
+                                error = result.error,
+                            )
+                        }
+                    }
+                }
+            }
             _uiState.update { state ->
                 // Do not overwrite what the user started typing while the credentials were loading.
                 if (state.username.isNotEmpty() || state.password.isNotEmpty()) {
@@ -85,6 +116,7 @@ class LoginViewModel(
                 usernameMissing = false,
                 error = null,
                 confirmation = null,
+                reconnectFailed = false,
             )
         }
     }
@@ -96,6 +128,7 @@ class LoginViewModel(
                 passwordMissing = false,
                 error = null,
                 confirmation = null,
+                reconnectFailed = false,
             )
         }
     }
@@ -114,7 +147,7 @@ class LoginViewModel(
             _uiState.update { it.copy(usernameMissing = usernameMissing, passwordMissing = passwordMissing) }
             return
         }
-        _uiState.update { it.copy(isLoading = true, error = null, confirmation = null) }
+        _uiState.update { it.copy(isLoading = true, error = null, confirmation = null, reconnectFailed = false) }
         viewModelScope.launch {
             when (val result = loginRepository.login(credentials)) {
                 LoginResult.Success -> onSignedIn(credentials, state.rememberCredentials)
@@ -156,7 +189,13 @@ class LoginViewModel(
         }
     }
 
-    fun signOut() {
+    /**
+     * Back to the login screen, after the session expired or when the user logs out. A logout ([logOut])
+     * also stops the app from signing in again on its own with the remembered credentials, until the next
+     * sign in.
+     */
+    fun signOut(logOut: Boolean = false) {
+        if (logOut) autoReconnect.enabled = false
         statusScheduler.stop()
         loginRepository.logout()
         _uiState.update { state ->
@@ -173,6 +212,8 @@ class LoginViewModel(
     ) {
         withContext(ioDispatcher) {
             if (remember) credentialStore.save(credentials) else credentialStore.clear()
+            // Signing in, by hand or on its own, lets the app sign in again on its own later.
+            autoReconnect.enabled = true
         }
         // The background status check signs in again by itself, so it needs remembered credentials.
         if (remember) statusScheduler.start() else statusScheduler.stop()
@@ -181,6 +222,9 @@ class LoginViewModel(
                 isLoading = false,
                 signedInAs = credentials.username,
                 hasSavedCredentials = remember,
+                // Filled in here too for a sign in on its own, so the form is ready if the user logs out.
+                username = credentials.username,
+                rememberCredentials = remember,
                 password = if (remember) credentials.password else "",
             )
         }
@@ -195,6 +239,7 @@ class LoginViewModel(
                         container.loginRepository,
                         container.credentialStore,
                         container.radiatorStatusScheduler,
+                        container.autoReconnectStore,
                     )
                 }
             }

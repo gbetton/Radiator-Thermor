@@ -114,6 +114,7 @@ private fun LoginForm(
         Text(text = stringResource(R.string.login_remember), modifier = Modifier.padding(start = 8.dp))
     }
     state.confirmation?.let { FormMessage(text = stringResource(it.messageRes()), isError = false) }
+    if (state.reconnectFailed) FormMessage(text = stringResource(R.string.login_reconnect_failed), isError = true)
     state.error?.let { FormMessage(text = stringResource(it.messageRes()), isError = true) }
     LoadingButton(text = stringResource(R.string.login_submit), isLoading = state.isLoading, onClick = actions.onSignIn)
     // Grouped so the secondary links sit closer to each other than the form's 16 dp spacing.

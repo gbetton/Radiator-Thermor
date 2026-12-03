@@ -157,4 +157,46 @@ class SettingsScreenTest {
             ).performScrollTo()
             .assertIsDisplayed()
     }
+
+    @Test
+    fun theLogoutIconIsForwarded() {
+        var logouts = 0
+        composeRule.setContent {
+            RadiatorTheme {
+                SettingsScreen(
+                    SettingsUiState(),
+                    onBack = {},
+                    onRefreshIntervalSelected = {},
+                    logoutActions = LogoutActions(onLogOut = { logouts++ }),
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(text(R.string.settings_log_out)).performClick()
+
+        assertEquals(1, logouts)
+    }
+
+    @Test
+    fun scheduledStopsShowWhyTheUserCannotLogOut() {
+        var dismissed = 0
+        composeRule.setContent {
+            RadiatorTheme {
+                SettingsScreen(
+                    SettingsUiState(logoutBlockedBy = listOf("Salon", "Chambre")),
+                    onBack = {},
+                    onRefreshIntervalSelected = {},
+                    logoutActions = LogoutActions(onDismiss = { dismissed++ }),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.settings_log_out_blocked_title)).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(composeRule.activity.getString(R.string.settings_log_out_blocked_text, "Salon, Chambre"))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.settings_log_out_blocked_ok)).performClick()
+
+        assertEquals(1, dismissed)
+    }
 }

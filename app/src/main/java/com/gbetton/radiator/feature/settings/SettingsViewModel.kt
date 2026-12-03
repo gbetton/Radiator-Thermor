@@ -40,6 +40,8 @@ data class SettingsUiState(
     /** Name of the last radiator removed, for the confirmation message. */
     val removedName: String? = null,
     val removalError: RemovalError? = null,
+    /** Radiators whose automatic stop is scheduled, while the dialog explains why the user cannot log out. */
+    val logoutBlockedBy: List<String> = emptyList(),
 )
 
 /**
@@ -70,6 +72,11 @@ class SettingsViewModel(
      * after the settings have closed, since this view model outlives them.
      */
     val removals: Flow<String> = _removals.receiveAsFlow()
+
+    private val _logouts = Channel<Unit>(Channel.CONFLATED)
+
+    /** Sent when the user may log out: the app then goes back to the login screen. */
+    val logouts: Flow<Unit> = _logouts.receiveAsFlow()
 
     init {
         viewModelScope.launch {
@@ -116,7 +123,25 @@ class SettingsViewModel(
      */
     fun onLeave() {
         isShown = false
-        _uiState.update { it.copy(radiatorToRemove = null, removedName = null, removalError = null) }
+        _uiState.update {
+            it.copy(radiatorToRemove = null, removedName = null, removalError = null, logoutBlockedBy = emptyList())
+        }
+    }
+
+    /**
+     * Logs out, unless automatic stops are scheduled: they sign in again with the remembered credentials to
+     * turn the radiators off, which a logout would prevent. The dialog then names those radiators.
+     */
+    fun requestLogout() {
+        viewModelScope.launch {
+            // The saved stops, not the list shown, which can be empty or out of date.
+            val blockedBy = withContext(ioDispatcher) { autoStops.scheduledStopTitles }
+            if (blockedBy.isEmpty()) _logouts.send(Unit) else _uiState.update { it.copy(logoutBlockedBy = blockedBy) }
+        }
+    }
+
+    fun dismissLogoutBlocked() {
+        _uiState.update { it.copy(logoutBlockedBy = emptyList()) }
     }
 
     /** Removes the radiator of the confirmation dialog from the account. */

@@ -10,6 +10,8 @@
     <string name="login_submit">Se connecter</string>
     <string name="login_delete_saved">Supprimer les identifiants enregistrés</string>
     <string name="login_forgot_password">Mot de passe oublié ?</string>
+    <string name="login_reconnecting">Connexion…</string>
+    <string name="login_reconnect_failed">La reconnexion automatique a échoué.</string>
     <string name="login_create_account">Créer un compte</string>
     <string name="login_account_created">Compte créé. Connectez-vous avec votre adresse e-mail et votre mot de passe.</string>
     <string name="login_password_reset_done">Mot de passe modifié. Connectez-vous avec le nouveau mot de passe.</string>
@@ -102,6 +104,10 @@
     <string name="settings_refresh_interval_15_minutes">Toutes les 15 minutes</string>
     <string name="settings_refresh_interval_30_minutes">Toutes les 30 minutes</string>
     <string name="settings_refresh_interval_1_hour">Toutes les heures</string>
+    <string name="settings_log_out">Se déconnecter</string>
+    <string name="settings_log_out_blocked_title">Déconnexion impossible</string>
+    <string name="settings_log_out_blocked_text">Des arrêts automatiques sont programmés (%1$s). Éteignez ces radiateurs, puis déconnectez-vous.</string>
+    <string name="settings_log_out_blocked_ok">OK</string>
     <string name="settings_radiators_title">Radiateurs</string>
     <string name="settings_radiators_empty">Aucun radiateur.</string>
     <string name="settings_remove_radiator">Supprimer %1$s</string>
