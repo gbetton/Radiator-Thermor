@@ -196,10 +196,28 @@ class LoginViewModelTest {
             val state = viewModel.uiState.value
             assertEquals("john@example.com", state.username)
             assertEquals("", state.password)
-            assertTrue(state.passwordResetDone)
+            assertEquals(LoginConfirmation.PASSWORD_RESET, state.confirmation)
 
             viewModel.onPasswordChange("n3w")
-            assertFalse(viewModel.uiState.value.passwordResetDone)
+            assertNull(viewModel.uiState.value.confirmation)
+        }
+
+    @Test
+    fun `after an account creation the address is filled in and a message shows until the form changes`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            fillForm(viewModel, remember = false)
+
+            viewModel.onAccountCreated("new@example.com")
+
+            val state = viewModel.uiState.value
+            assertEquals("new@example.com", state.username)
+            assertEquals("", state.password)
+            assertEquals(LoginConfirmation.ACCOUNT_CREATED, state.confirmation)
+
+            viewModel.onUsernameChange("other@example.com")
+            assertNull(viewModel.uiState.value.confirmation)
         }
 
     private fun fillForm(

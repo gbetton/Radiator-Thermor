@@ -3,7 +3,6 @@ package com.gbetton.radiator.feature.passwordreset
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,13 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gbetton.radiator.R
 import com.gbetton.radiator.feature.passwordreset.data.PasswordResetError
+import com.gbetton.radiator.ui.component.FormMessage
 import com.gbetton.radiator.ui.component.LoadingButton
 import com.gbetton.radiator.ui.component.StepScreen
 import com.gbetton.radiator.ui.theme.RadiatorTheme
@@ -88,13 +85,7 @@ fun PasswordResetScreen(
             PasswordResetStep.CODE -> CodeStep(state, actions)
             PasswordResetStep.NEW_PASSWORD -> NewPasswordStep(state, actions)
         }
-        state.error?.let { error ->
-            Text(
-                text = stringResource(error.messageRes(state.step)),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
+        state.error?.let { FormMessage(text = stringResource(it.messageRes(state.step)), isError = true) }
         StepButtons(state, actions)
     }
 }
