@@ -146,18 +146,30 @@ fun EndTimeNoticeCard(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
+    NoticeCard(
+        text =
+            stringResource(
+                R.string.radiators_end_time_notice,
+                notice.title,
+                formatRemaining(resources, notice.remaining),
+            ),
+        modifier = modifier,
+    )
+}
+
+/** A short message shown for a few seconds on the list, read aloud by TalkBack. */
+@Composable
+fun NoticeCard(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(NOTICE_OUTLINE_WIDTH, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Text(
-            text =
-                stringResource(
-                    R.string.radiators_end_time_notice,
-                    notice.title,
-                    formatRemaining(resources, notice.remaining),
-                ),
+            text = text,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
         )

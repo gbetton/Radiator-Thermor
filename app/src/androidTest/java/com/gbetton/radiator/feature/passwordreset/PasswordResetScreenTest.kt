@@ -37,7 +37,7 @@ class PasswordResetScreenTest {
         val sent = mutableListOf<String>()
         show(PasswordResetUiState(email = "jane@example.com"), PasswordResetActions(onSendCode = { sent += "code" }))
 
-        composeRule.onNodeWithText(text(R.string.password_reset_step, 1, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.step_label, 1, 3)).assertIsDisplayed()
         composeRule.onNodeWithText("jane@example.com").assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.password_reset_send_code)).performClick()
 
@@ -52,7 +52,7 @@ class PasswordResetScreenTest {
             PasswordResetActions(onValidateCode = { sent += "validate" }, onResendCode = { sent += "resend" }),
         )
 
-        composeRule.onNodeWithText(text(R.string.password_reset_step, 2, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.step_label, 2, 3)).assertIsDisplayed()
         composeRule
             .onNodeWithText(
                 text(R.string.password_reset_code_explanation, "jane@example.com"),
@@ -71,7 +71,7 @@ class PasswordResetScreenTest {
             PasswordResetActions(onSavePassword = { saves++ }),
         )
 
-        composeRule.onNodeWithText(text(R.string.password_reset_step, 3, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.step_label, 3, 3)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.password_reset_confirmation)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.password_reset_passwords_differ)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.password_reset_save)).performClick()

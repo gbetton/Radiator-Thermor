@@ -59,12 +59,18 @@ import kotlinx.coroutines.delay
 import java.time.LocalTime
 import kotlin.time.Duration.Companion.seconds
 
-/** Radiator list: connects [RadiatorsScreen] to its [RadiatorsViewModel] and refreshes it while visible. */
+/**
+ * Radiator list: connects [RadiatorsScreen] to its [RadiatorsViewModel] and refreshes it while visible.
+ * [radiatorAdded] shows that a radiator was just added, then [onRadiatorAddedShown] is called.
+ */
 @Composable
 fun RadiatorsRoute(
     onSignOut: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onAddRadiator: () -> Unit = {},
+    radiatorAdded: Boolean = false,
+    onRadiatorAddedShown: () -> Unit = {},
     viewModel: RadiatorsViewModel = viewModel(factory = RadiatorsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,14 +90,22 @@ fun RadiatorsRoute(
             endTimeNotice = null
         }
     }
+    LaunchedEffect(radiatorAdded) {
+        if (radiatorAdded) {
+            delay(END_TIME_NOTICE_DURATION)
+            onRadiatorAddedShown()
+        }
+    }
     RadiatorsScreen(
         endTimeNotice = endTimeNotice,
+        radiatorAdded = radiatorAdded,
         state = state,
         actions =
             RadiatorsActions(
                 onRefresh = viewModel::refresh,
                 onSignOut = onSignOut,
                 onOpenSettings = onOpenSettings,
+                onAddRadiator = onAddRadiator,
                 onPowerChange = viewModel::setPower,
                 onSetpointStep = viewModel::changeSetpoint,
                 onEndTimeChange = viewModel::setEndTime,
@@ -151,6 +165,7 @@ data class RadiatorsActions(
     /** Signs out so the user can sign in again, offered when the session has expired. */
     val onSignOut: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    val onAddRadiator: () -> Unit = {},
     /** Turns the radiator with the given id on (true) or off (false). */
     val onPowerChange: (String, Boolean) -> Unit = { _, _ -> },
     /** Moves the setpoint of the radiator with the given id by a number of 0.5 °C steps. */
@@ -161,15 +176,25 @@ data class RadiatorsActions(
     val onMove: (String, String) -> Unit = { _, _ -> },
 )
 
-/** [endTimeNotice], when set, shows above the card of the radiator whose end time was just changed. */
+/**
+ * [endTimeNotice], when set, shows above the card of the radiator whose end time was just changed.
+ * [radiatorAdded] shows, above the list, that a radiator was just added.
+ */
 @Composable
 fun RadiatorsScreen(
     state: RadiatorsUiState,
     actions: RadiatorsActions,
     modifier: Modifier = Modifier,
     endTimeNotice: EndTimeNotice? = null,
+    radiatorAdded: Boolean = false,
 ) {
-    RadiatorsContent(state = state, actions = actions, endTimeNotice = endTimeNotice, modifier = modifier)
+    RadiatorsContent(
+        state = state,
+        actions = actions,
+        endTimeNotice = endTimeNotice,
+        radiatorAdded = radiatorAdded,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is still experimental in Material 3.
@@ -178,6 +203,7 @@ private fun RadiatorsContent(
     state: RadiatorsUiState,
     actions: RadiatorsActions,
     endTimeNotice: EndTimeNotice?,
+    radiatorAdded: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -190,12 +216,24 @@ private fun RadiatorsContent(
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = actions.onAddRadiator) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = stringResource(R.string.radiators_add),
+                )
+            }
             IconButton(onClick = actions.onOpenSettings) {
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
                     contentDescription = stringResource(R.string.radiators_open_settings),
                 )
             }
+        }
+        if (radiatorAdded) {
+            NoticeCard(
+                text = stringResource(R.string.radiators_added),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            )
         }
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,

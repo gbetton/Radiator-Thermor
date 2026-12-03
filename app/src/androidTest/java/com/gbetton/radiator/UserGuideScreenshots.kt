@@ -15,6 +15,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.scale
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.gbetton.radiator.feature.addradiator.AddRadiatorActions
+import com.gbetton.radiator.feature.addradiator.AddRadiatorScreen
+import com.gbetton.radiator.feature.addradiator.AddRadiatorStep
+import com.gbetton.radiator.feature.addradiator.AddRadiatorUiState
+import com.gbetton.radiator.feature.addradiator.data.Room
 import com.gbetton.radiator.feature.login.LoginActions
 import com.gbetton.radiator.feature.login.LoginScreen
 import com.gbetton.radiator.feature.login.LoginUiState
@@ -135,6 +140,29 @@ class UserGuideScreenshots {
                 modifier = it,
             )
         }
+
+    @Test
+    fun addRadiatorPrepare() = captureAddRadiator("add-radiator-1-prepare", AddRadiatorUiState())
+
+    @Test
+    fun addRadiatorSearch() =
+        captureAddRadiator("add-radiator-2-search", AddRadiatorUiState(step = AddRadiatorStep.SEARCH, isLoading = true))
+
+    @Test
+    fun addRadiatorRoom() =
+        captureAddRadiator(
+            "add-radiator-3-room",
+            AddRadiatorUiState(
+                step = AddRadiatorStep.ROOM,
+                rooms = listOf(Room("office", "Bureau"), Room("kitchen", "Cuisine")),
+                selectedRoomOid = "office",
+            ),
+        )
+
+    private fun captureAddRadiator(
+        name: String,
+        state: AddRadiatorUiState,
+    ) = capture(name) { AddRadiatorScreen(state = state, actions = AddRadiatorActions(), modifier = it) }
 
     @Test
     fun passwordResetEmail() = capturePasswordReset("password-reset-1-email", PasswordResetUiState(email = DEMO_EMAIL))
