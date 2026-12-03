@@ -20,6 +20,9 @@ import com.gbetton.radiator.feature.addradiator.AddRadiatorScreen
 import com.gbetton.radiator.feature.addradiator.AddRadiatorStep
 import com.gbetton.radiator.feature.addradiator.AddRadiatorUiState
 import com.gbetton.radiator.feature.addradiator.data.Room
+import com.gbetton.radiator.feature.createaccount.CreateAccountActions
+import com.gbetton.radiator.feature.createaccount.CreateAccountScreen
+import com.gbetton.radiator.feature.createaccount.CreateAccountUiState
 import com.gbetton.radiator.feature.login.LoginActions
 import com.gbetton.radiator.feature.login.LoginScreen
 import com.gbetton.radiator.feature.login.LoginUiState
@@ -163,6 +166,22 @@ class UserGuideScreenshots {
         name: String,
         state: AddRadiatorUiState,
     ) = capture(name) { AddRadiatorScreen(state = state, actions = AddRadiatorActions(), modifier = it) }
+
+    @Test
+    fun createAccount() =
+        capture("create-account") {
+            CreateAccountScreen(
+                state =
+                    CreateAccountUiState(
+                        email = DEMO_EMAIL,
+                        password = "new-password",
+                        confirmation = "new-password",
+                        termsAccepted = true,
+                    ),
+                actions = CreateAccountActions(),
+                modifier = it,
+            )
+        }
 
     @Test
     fun passwordResetEmail() = capturePasswordReset("password-reset-1-email", PasswordResetUiState(email = DEMO_EMAIL))

@@ -18,6 +18,7 @@ Sign in with the email address and password of your Cozytouch account, then tap 
   (see [Status bar icon](#status-bar-icon)).
 - **Supprimer les identifiants enregistrés** (delete saved credentials) erases them from the phone.
 - **Mot de passe oublié ?** (forgot password) opens the [password reset](#reset-a-forgotten-password).
+- **Créer un compte** (create an account) opens the [account creation](#create-an-account).
 
 <br clear="right">
 
@@ -117,6 +118,22 @@ radiator at a time:
 You are back on the radiator list, which shows **Radiateur ajouté.** (radiator added) and the new radiator. Other
 devices and connection methods are not supported. To put a radiator in a room that already has io radiators, use
 the Cozytouch app.
+
+### Create an account
+
+<img src="docs/user-guide/create-account.png" alt="Account creation" width="270" align="right">
+
+From the sign-in screen, **Créer un compte** creates a Cozytouch account:
+
+1. Type your email address, then choose a password and type it again (**Confirmer le mot de passe**).
+2. Check **J’accepte les conditions générales d’utilisation de Cozytouch** (I accept the Cozytouch terms of use).
+   **Lire les conditions générales d’utilisation** opens them in the browser.
+3. Tap **Créer le compte** (create the account).
+
+The sign-in screen then shows your address: type your password and sign in. To see radiators, the account still
+needs a Cozytouch bridge, paired in the Cozytouch app.
+
+<br clear="right">
 
 ### Reset a forgotten password
 
