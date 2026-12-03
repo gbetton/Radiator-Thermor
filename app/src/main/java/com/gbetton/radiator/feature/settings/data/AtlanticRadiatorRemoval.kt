@@ -1,14 +1,14 @@
 package com.gbetton.radiator.feature.settings.data
 
 import com.gbetton.radiator.core.network.ATLANTIC_API_URL
-import com.gbetton.radiator.core.network.AtlanticTokens
 import com.gbetton.radiator.core.network.HttpStatus
 import com.gbetton.radiator.core.network.isTransientError
 import com.gbetton.radiator.core.network.parseOrNull
-import com.gbetton.radiator.core.network.resolveOrThrow
 import com.gbetton.radiator.feature.login.data.AtlanticTokenStore
+import com.gbetton.radiator.feature.login.data.AtlanticUserClient
+import com.gbetton.radiator.feature.login.data.AtlanticUserFailure
 import com.gbetton.radiator.feature.login.data.CredentialStore
-import com.gbetton.radiator.feature.login.data.Credentials
+import com.gbetton.radiator.feature.login.data.catchAtlanticUserFailures
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,9 +16,7 @@ import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import okhttp3.Response
-import java.io.IOException
 
 /**
  * Removes a radiator from the Cozytouch account through the Atlantic API, as the Cozytouch app does. This API
@@ -26,32 +24,33 @@ import java.io.IOException
  * finds the Atlantic device of the radiator among the devices of the account's bridges, deletes the devices it
  * controls (its temperature sensor) then the radiator itself, and deletes its zone if it is left empty.
  *
- * The calls are made as the user, with the Atlantic token kept at login in [tokenStore]. When that token has
- * expired, a new one is asked for with the remembered credentials, if any.
+ * The calls are made as the user, through [AtlanticUserClient].
  */
 class AtlanticRadiatorRemoval(
-    private val client: OkHttpClient,
-    private val tokenStore: AtlanticTokenStore,
-    private val credentialStore: CredentialStore,
-    private val atlanticApiUrl: HttpUrl = ATLANTIC_API_URL.toHttpUrl(),
+    client: OkHttpClient,
+    tokenStore: AtlanticTokenStore,
+    credentialStore: CredentialStore,
+    atlanticApiUrl: HttpUrl = ATLANTIC_API_URL.toHttpUrl(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : RadiatorRemoval {
+    private val userClient = AtlanticUserClient(client, tokenStore, credentialStore, atlanticApiUrl)
+
     override suspend fun remove(radiatorId: String): RemovalResult =
         withContext(ioDispatcher) {
-            try {
-                val gateways = get<List<GatewayBody>>("gateways/", OPERATION_GATEWAYS)
-                val (gateway, devices, device) = find(gateways, radiatorId)
-                // The devices it controls go first: if one fails, the radiator is still there to remove again.
-                devices.filter { it.masterDeviceId == device.deviceId }.forEach {
-                    delete("cozytouch/devices/${it.deviceId}", OPERATION_DELETE_DEVICE)
+            catchAtlanticUserFailures(onFailure = { RemovalResult.Failure(it.toRemovalError()) }) {
+                try {
+                    val gateways = get<List<GatewayBody>>("gateways/", OPERATION_GATEWAYS)
+                    val (gateway, devices, device) = find(gateways, radiatorId)
+                    // The devices it controls go first: if one fails, the radiator is still there to remove again.
+                    devices.filter { it.masterDeviceId == device.deviceId }.forEach {
+                        delete("cozytouch/devices/${it.deviceId}", OPERATION_DELETE_DEVICE)
+                    }
+                    delete("cozytouch/devices/${device.deviceId}", OPERATION_DELETE_DEVICE)
+                    deleteZoneIfEmpty(gateway, device)
+                    RemovalResult.Success
+                } catch (e: RemovalException) {
+                    RemovalResult.Failure(e.error)
                 }
-                delete("cozytouch/devices/${device.deviceId}", OPERATION_DELETE_DEVICE)
-                deleteZoneIfEmpty(gateway, device)
-                RemovalResult.Success
-            } catch (e: RemovalException) {
-                RemovalResult.Failure(e.error)
-            } catch (_: IOException) {
-                RemovalResult.Failure(RemovalError.NETWORK)
             }
         }
 
@@ -81,13 +80,18 @@ class AtlanticRadiatorRemoval(
     ) {
         val zoneId = device.zoneId ?: return
         val setupId = gateway.setupId ?: return
-        try {
-            val zone = get<List<ZoneBody>>("zones/?setupId=$setupId", OPERATION_ZONES).firstOrNull { it.id == zoneId }
-            if (zone != null && zone.numberOfDevices == 0) delete("zones/$zoneId", OPERATION_DELETE_ZONE)
-        } catch (_: RemovalException) {
-            // The radiator is removed: an empty zone left behind only shows in the Cozytouch app.
-        } catch (_: IOException) {
-            // Same for a network failure at this point.
+        // The radiator is removed: whatever fails here, an empty zone left behind only shows in the Cozytouch app.
+        catchAtlanticUserFailures(onFailure = {}) {
+            try {
+                val zone =
+                    get<List<ZoneBody>>(
+                        "zones/?setupId=$setupId",
+                        OPERATION_ZONES,
+                    ).firstOrNull { it.id == zoneId }
+                if (zone != null && zone.numberOfDevices == 0) delete("zones/$zoneId", OPERATION_DELETE_ZONE)
+            } catch (_: RemovalException) {
+                // See above.
+            }
         }
     }
 
@@ -95,7 +99,7 @@ class AtlanticRadiatorRemoval(
         path: String,
         operationId: String,
     ): T =
-        send(path, operationId) { get() }.use { response ->
+        userClient.send(path, operationId) { get() }.use { response ->
             failOnError(response)
             response.parseOrNull<T>() ?: throw RemovalException(RemovalError.SERVICE_UNAVAILABLE)
         }
@@ -104,50 +108,7 @@ class AtlanticRadiatorRemoval(
         path: String,
         operationId: String,
     ) {
-        send(path, operationId) { delete() }.use(::failOnError)
-    }
-
-    /** Sends the request as the user, renewing the Atlantic token once if the API says it has expired. */
-    private fun send(
-        path: String,
-        operationId: String,
-        method: Request.Builder.() -> Request.Builder,
-    ): Response {
-        val response = client.newCall(request(path, operationId, tokenStore.token ?: renewToken(), method)).execute()
-        if (response.code != HttpStatus.UNAUTHORIZED) return response
-        response.close()
-        return client.newCall(request(path, operationId, renewToken(), method)).execute()
-    }
-
-    private fun request(
-        path: String,
-        operationId: String,
-        token: String,
-        method: Request.Builder.() -> Request.Builder,
-    ): Request =
-        Request
-            .Builder()
-            .url(atlanticApiUrl.resolveOrThrow("$MAGELLAN_PATH$path"))
-            .header("Authorization", "Bearer $token")
-            .header("X-Operation-ID", operationId)
-            .method()
-            .build()
-
-    /** Signs in again on the Atlantic API with the remembered credentials, or reports the expired session. */
-    private fun renewToken(): String {
-        val credentials = credentialStore.load() ?: throw RemovalException(RemovalError.SESSION_EXPIRED)
-        val token = userToken(credentials) ?: throw RemovalException(RemovalError.SESSION_EXPIRED)
-        tokenStore.token = token
-        return token
-    }
-
-    /** The Atlantic token of [credentials], or null if the API refuses them. */
-    private fun userToken(credentials: Credentials): String? {
-        val grant = AtlanticTokens.passwordGrant(credentials.username, credentials.password)
-        return client.newCall(AtlanticTokens.request(atlanticApiUrl, grant)).execute().use { response ->
-            if (response.isTransientError) throw RemovalException(RemovalError.SERVICE_UNAVAILABLE)
-            response.parseOrNull<AtlanticTokens.Response>()?.accessToken?.takeIf { it.isNotEmpty() }
-        }
+        userClient.send(path, operationId) { delete() }.use(::failOnError)
     }
 
     private fun failOnError(response: Response) {
@@ -160,6 +121,13 @@ class AtlanticRadiatorRemoval(
             },
         )
     }
+
+    private fun AtlanticUserFailure.toRemovalError(): RemovalError =
+        when (this) {
+            AtlanticUserFailure.NETWORK -> RemovalError.NETWORK
+            AtlanticUserFailure.SERVICE_UNAVAILABLE -> RemovalError.SERVICE_UNAVAILABLE
+            AtlanticUserFailure.SESSION_EXPIRED -> RemovalError.SESSION_EXPIRED
+        }
 
     private class RemovalException(
         val error: RemovalError,
@@ -186,7 +154,6 @@ class AtlanticRadiatorRemoval(
     )
 
     private companion object {
-        const val MAGELLAN_PATH = "magellan/"
         const val OPERATION_GATEWAYS = "GacomaWcfService.GatewayService.GetGateways"
         const val OPERATION_DEVICES = "GacomaWcfService.DeviceService.GetAllLinkedToGatewayId"
         const val OPERATION_DELETE_DEVICE = "GacomaWcfService.DeviceService.DeleteDevice"
