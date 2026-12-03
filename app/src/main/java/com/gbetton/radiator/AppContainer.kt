@@ -12,11 +12,13 @@ import com.gbetton.radiator.feature.createaccount.data.AccountCreationRepository
 import com.gbetton.radiator.feature.createaccount.data.AtlanticAccountCreationRepository
 import com.gbetton.radiator.feature.login.data.AtlanticTokenStore
 import com.gbetton.radiator.feature.login.data.AtlanticUserClient
+import com.gbetton.radiator.feature.login.data.AutoReconnectStore
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.EncryptedCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.OverkizLoginRepository
 import com.gbetton.radiator.feature.login.data.RememberedSession
+import com.gbetton.radiator.feature.login.data.SharedPreferencesAutoReconnectStore
 import com.gbetton.radiator.feature.passwordreset.data.AtlanticPasswordResetRepository
 import com.gbetton.radiator.feature.passwordreset.data.PasswordResetRepository
 import com.gbetton.radiator.feature.radiators.autostop.AlarmManagerAutoStopScheduler
@@ -28,6 +30,8 @@ import com.gbetton.radiator.feature.radiators.data.OverkizRadiatorRepository
 import com.gbetton.radiator.feature.radiators.data.RadiatorController
 import com.gbetton.radiator.feature.radiators.data.RadiatorOrderStore
 import com.gbetton.radiator.feature.radiators.data.RadiatorRepository
+import com.gbetton.radiator.feature.radiators.data.ReconnectingRadiatorController
+import com.gbetton.radiator.feature.radiators.data.ReconnectingRadiatorRepository
 import com.gbetton.radiator.feature.radiators.data.SharedPreferencesRadiatorOrderStore
 import com.gbetton.radiator.feature.radiators.notification.AndroidRadiatorStatusNotifier
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusCheck
@@ -62,9 +66,31 @@ class AppContainer(
 
     val accountCreationRepository: AccountCreationRepository by lazy { AtlanticAccountCreationRepository(httpClient) }
 
-    val radiatorRepository: RadiatorRepository by lazy { OverkizRadiatorRepository(httpClient) }
+    val autoReconnectStore: AutoReconnectStore by lazy {
+        SharedPreferencesAutoReconnectStore(
+            context.getSharedPreferences(SharedPreferencesAutoReconnectStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+        )
+    }
 
-    val radiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
+    /** Signs in again on its own with the remembered credentials, unless the user logged out. */
+    val rememberedSession: RememberedSession by lazy {
+        RememberedSession(loginRepository, credentialStore, autoReconnectStore)
+    }
+
+    /** Reads the radiators within the current session, without signing in again on its own. */
+    private val overkizRadiatorRepository: RadiatorRepository by lazy { OverkizRadiatorRepository(httpClient) }
+
+    /** Signs in again on its own when the session expires, as the user would otherwise have to. */
+    val radiatorRepository: RadiatorRepository by lazy {
+        ReconnectingRadiatorRepository(overkizRadiatorRepository, rememberedSession)
+    }
+
+    /** Sends commands within the current session, without signing in again on its own. */
+    private val overkizRadiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
+
+    val radiatorController: RadiatorController by lazy {
+        ReconnectingRadiatorController(overkizRadiatorController, rememberedSession)
+    }
 
     val radiatorPairing: RadiatorPairing by lazy { OverkizRadiatorPairing(httpClient) }
 
@@ -93,7 +119,8 @@ class AppContainer(
     }
 
     val radiatorStatusCheck: RadiatorStatusCheck by lazy {
-        RadiatorStatusCheck(radiatorRepository, loginRepository, credentialStore, radiatorStatusNotifier)
+        // Not radiatorRepository: the check signs in again itself, and would otherwise do it twice.
+        RadiatorStatusCheck(overkizRadiatorRepository, rememberedSession, radiatorStatusNotifier)
     }
 
     val refreshIntervalStore: RefreshIntervalStore by lazy {
@@ -115,8 +142,9 @@ class AppContainer(
                     context.getSharedPreferences(SharedPreferencesAutoStopStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
                 ),
             scheduler = autoStopScheduler,
-            controller = radiatorController,
-            session = RememberedSession(loginRepository, credentialStore),
+            // Not radiatorController: the automatic stop signs in again itself, and would otherwise do it twice.
+            controller = overkizRadiatorController,
+            session = rememberedSession,
             reporter = AndroidAutoStopReporter(context, onStopped = { radiatorStatusCheck.run(confirmedOff = it) }),
         )
     }

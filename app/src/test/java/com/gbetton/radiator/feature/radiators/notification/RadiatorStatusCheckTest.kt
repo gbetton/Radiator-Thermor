@@ -1,10 +1,12 @@
 package com.gbetton.radiator.feature.radiators.notification
 
+import com.gbetton.radiator.feature.login.data.AutoReconnectStore
 import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.FakeCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginError
 import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.LoginResult
+import com.gbetton.radiator.feature.login.data.RememberedSession
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.Radiator
 import com.gbetton.radiator.feature.radiators.data.RadiatorRepository
@@ -22,7 +24,27 @@ class RadiatorStatusCheckTest {
     private val login = FakeLoginRepository()
     private val store = FakeCredentialStore()
     private val notifier = FakeNotifier()
-    private val check = RadiatorStatusCheck(repository, login, store, notifier, ioDispatcher = Dispatchers.Unconfined)
+    private val autoReconnect =
+        object : AutoReconnectStore {
+            override var enabled = true
+        }
+    private val check =
+        RadiatorStatusCheck(
+            repository,
+            RememberedSession(login, store, autoReconnect, Dispatchers.Unconfined),
+            notifier,
+        )
+
+    @Test
+    fun `after a logout an expired session clears the icon without signing in`() =
+        runTest {
+            store.saved = credentials
+            autoReconnect.enabled = false
+            repository.results += RadiatorsResult.Failure(RadiatorsError.SESSION_EXPIRED)
+
+            assertEquals(RadiatorStatusCheck.Outcome.CLEARED, check.run())
+            assertEquals(emptyList<Credentials>(), login.attempts)
+        }
 
     @Test
     fun `an open session updates the icon without signing in`() =
