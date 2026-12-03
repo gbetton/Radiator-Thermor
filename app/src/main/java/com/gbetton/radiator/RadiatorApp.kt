@@ -18,6 +18,7 @@ import com.gbetton.radiator.feature.createaccount.CreateAccountRoute
 import com.gbetton.radiator.feature.createaccount.CreateAccountViewModel
 import com.gbetton.radiator.feature.login.LoginRoute
 import com.gbetton.radiator.feature.login.LoginViewModel
+import com.gbetton.radiator.feature.login.ReconnectingScreen
 import com.gbetton.radiator.feature.passwordreset.PasswordResetRoute
 import com.gbetton.radiator.feature.passwordreset.PasswordResetViewModel
 import com.gbetton.radiator.feature.radiators.RadiatorsRoute
@@ -56,7 +57,9 @@ fun RadiatorApp(
 ) {
     val loginState by loginViewModel.uiState.collectAsStateWithLifecycle()
     val account = loginState.signedInAs
-    if (account == null) {
+    if (account == null && loginState.isReconnecting) {
+        ReconnectingScreen(modifier = modifier)
+    } else if (account == null) {
         SignedOutApp(
             loginViewModel = loginViewModel,
             passwordResetViewModel = passwordResetViewModel,
@@ -69,7 +72,7 @@ fun RadiatorApp(
             settingsViewModel = settingsViewModel,
             addRadiatorViewModel = addRadiatorViewModel,
             addBridgeViewModel = addBridgeViewModel,
-            onSignOut = loginViewModel::signOut,
+            onSignOut = { logOut -> loginViewModel.signOut(logOut) },
             modifier = modifier,
         )
     }
@@ -82,7 +85,8 @@ private fun SignedInApp(
     settingsViewModel: @Composable () -> SettingsViewModel,
     addRadiatorViewModel: @Composable (addId: Int) -> AddRadiatorViewModel,
     addBridgeViewModel: @Composable (addId: Int) -> AddBridgeViewModel,
-    onSignOut: () -> Unit,
+    /** Back to the login screen: after the session expired, or when the user logs out (true). */
+    onSignOut: (logOut: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var screen by rememberSaveable { mutableStateOf(SignedInScreen.LIST) }
@@ -93,11 +97,16 @@ private fun SignedInApp(
     val settings = settingsViewModel()
     LaunchedEffect(settings) { settings.removals.collect { radiatorsViewModel.refresh() } }
     val backToList = { screen = SignedInScreen.LIST }
+    val signOut = { logOut: Boolean ->
+        radiatorsViewModel.onSignOut()
+        onSignOut(logOut)
+    }
     when (screen) {
         SignedInScreen.SETTINGS -> {
             val radiatorsState by radiatorsViewModel.uiState.collectAsStateWithLifecycle()
             SettingsRoute(
                 onBack = backToList,
+                onLogOut = { signOut(true) },
                 radiators = radiatorsState.radiators,
                 modifier = modifier,
                 viewModel = settings,
@@ -130,10 +139,7 @@ private fun SignedInApp(
 
         SignedInScreen.LIST -> {
             RadiatorsRoute(
-                onSignOut = {
-                    radiatorsViewModel.onSignOut()
-                    onSignOut()
-                },
+                onSignOut = { signOut(false) },
                 onOpenSettings = { screen = SignedInScreen.SETTINGS },
                 onAddRadiator = {
                     addId++

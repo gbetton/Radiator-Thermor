@@ -27,6 +27,7 @@ import com.gbetton.radiator.feature.createaccount.CreateAccountViewModel
 import com.gbetton.radiator.feature.createaccount.data.AccountCreationRepository
 import com.gbetton.radiator.feature.createaccount.data.AccountCreationResult
 import com.gbetton.radiator.feature.login.LoginViewModel
+import com.gbetton.radiator.feature.login.data.AutoReconnectStore
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.LoginRepository
@@ -74,7 +75,8 @@ class RadiatorAppTest {
 
     private fun text(id: Int) = composeRule.activity.getString(id)
 
-    private val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
+    private val loginViewModel =
+        LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler(), NoAutoReconnect())
 
     private fun setContentSignedOut(
         repository: RadiatorRepository = OneRadiatorRepository(),
@@ -155,6 +157,24 @@ class RadiatorAppTest {
         composeRule.onNodeWithText(text(R.string.login_account_created)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.login_title)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("new@example.com").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theLogoutIconOfTheSettingsReturnsToTheLoginScreen() {
+        signIn(OneRadiatorRepository())
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_open_settings)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.settings_log_out)).performClick()
+
+        composeRule.waitUntil {
+            composeRule
+                .onAllNodesWithText(
+                    text(R.string.login_title),
+                ).fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule.onNodeWithText(text(R.string.login_submit)).assertIsDisplayed()
     }
 
     @Test
@@ -349,6 +369,10 @@ class RadiatorAppTest {
         override fun save(order: List<String>) = Unit
     }
 
+    private class NoAutoReconnect : AutoReconnectStore {
+        override var enabled = false
+    }
+
     private class NoRemoval : RadiatorRemoval {
         override suspend fun remove(radiatorId: String) = RemovalResult.Success
     }
@@ -370,6 +394,8 @@ class RadiatorAppTest {
             title: String,
             endTime: LocalTime,
         ) = java.time.Duration.ZERO
+
+        override val scheduledStopTitles: List<String> = emptyList()
 
         override fun shouldAskExactAlarmPermission() = false
     }

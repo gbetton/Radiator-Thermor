@@ -544,6 +544,8 @@ class RadiatorsViewModelTest {
             return java.time.Duration.ofMinutes(150)
         }
 
+        override val scheduledStopTitles: List<String> = emptyList()
+
         override fun shouldAskExactAlarmPermission(): Boolean {
             if (exact || asked) return false
             asked = true

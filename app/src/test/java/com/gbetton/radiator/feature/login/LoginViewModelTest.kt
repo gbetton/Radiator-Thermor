@@ -1,5 +1,6 @@
 package com.gbetton.radiator.feature.login
 
+import com.gbetton.radiator.feature.login.data.AutoReconnectStore
 import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.FakeCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginError
@@ -12,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -29,6 +31,9 @@ class LoginViewModelTest {
     private val repository = FakeLoginRepository()
     private val store = FakeCredentialStore()
     private val scheduler = FakeScheduler()
+
+    /** Off unless a test turns it on, so the form tests see the credentials without being signed in. */
+    private val autoReconnect = FakeAutoReconnect(enabled = false)
     private val credentials = Credentials(username = "jane@example.com", password = "s3cret")
 
     @Before
@@ -41,7 +46,122 @@ class LoginViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = LoginViewModel(repository, store, scheduler, ioDispatcher = dispatcher)
+    private fun createViewModel() =
+        LoginViewModel(repository, store, scheduler, autoReconnect, ioDispatcher = dispatcher)
+
+    @Test
+    fun `at launch the remembered credentials sign in on their own`() =
+        runTest(dispatcher) {
+            store.saved = credentials
+            autoReconnect.enabled = true
+            val viewModel = createViewModel()
+            runCurrent()
+
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(credentials.username, state.signedInAs)
+            assertFalse(state.isReconnecting)
+            assertEquals(credentials, repository.lastCredentials)
+            assertEquals(listOf("start"), scheduler.calls)
+        }
+
+    @Test
+    fun `the reconnecting screen shows from the first frame only when a sign in on their own is coming`() {
+        store.saved = credentials
+        autoReconnect.enabled = true
+        assertTrue(createViewModel().uiState.value.isReconnecting)
+
+        autoReconnect.enabled = false
+        assertFalse(createViewModel().uiState.value.isReconnecting)
+
+        autoReconnect.enabled = true
+        store.saved = null
+        assertFalse(createViewModel().uiState.value.isReconnecting)
+    }
+
+    @Test
+    fun `after signing in on their own then logging out the form is filled in`() =
+        runTest(dispatcher) {
+            store.saved = credentials
+            autoReconnect.enabled = true
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.signOut(logOut = true)
+
+            val state = viewModel.uiState.value
+            assertEquals(credentials.username, state.username)
+            assertEquals(credentials.password, state.password)
+            assertTrue(state.rememberCredentials)
+            assertEquals(credentials, store.saved)
+        }
+
+    @Test
+    fun `the reconnecting screen shows while signing in on their own`() =
+        runTest(dispatcher) {
+            store.saved = credentials
+            autoReconnect.enabled = true
+            val pending = CompletableDeferred<LoginResult>()
+            repository.pending = pending
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isReconnecting)
+            pending.complete(LoginResult.Success)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isReconnecting)
+        }
+
+    @Test
+    fun `a failed reconnection shows the login screen with its error and the form filled in`() =
+        runTest(dispatcher) {
+            store.saved = credentials
+            autoReconnect.enabled = true
+            repository.result = LoginResult.Failure(LoginError.NETWORK)
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertNull(state.signedInAs)
+            assertFalse(state.isReconnecting)
+            assertTrue(state.reconnectFailed)
+            assertEquals(LoginError.NETWORK, state.error)
+            assertEquals(credentials.username, state.username)
+
+            viewModel.onPasswordChange("other")
+            assertFalse(viewModel.uiState.value.reconnectFailed)
+        }
+
+    @Test
+    fun `after a logout the remembered credentials no longer sign in on their own`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            fillForm(viewModel, remember = true)
+            viewModel.signIn()
+            advanceUntilIdle()
+            assertTrue(autoReconnect.enabled)
+
+            viewModel.signOut(logOut = true)
+            assertFalse(autoReconnect.enabled)
+            assertNull(viewModel.uiState.value.signedInAs)
+
+            repository.lastCredentials = null
+            createViewModel()
+            advanceUntilIdle()
+            assertNull(repository.lastCredentials)
+        }
+
+    @Test
+    fun `an expired session keeps signing in on their own allowed`() =
+        runTest(dispatcher) {
+            autoReconnect.enabled = true
+            val viewModel = createViewModel()
+
+            viewModel.signOut()
+
+            assertTrue(autoReconnect.enabled)
+        }
 
     @Test
     fun `saved credentials prefill the form with remember me checked`() =
@@ -262,6 +382,10 @@ class LoginViewModelTest {
 
             assertEquals(listOf("stop"), scheduler.calls)
         }
+
+    private class FakeAutoReconnect(
+        override var enabled: Boolean,
+    ) : AutoReconnectStore
 
     private class FakeLoginRepository : LoginRepository {
         var result: LoginResult = LoginResult.Success

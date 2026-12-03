@@ -140,4 +140,12 @@ class LoginScreenTest {
 
         composeRule.onNodeWithText(text(R.string.login_account_created)).assertIsDisplayed()
     }
+
+    @Test
+    fun aFailedReconnectionSaysSoAboveItsError() {
+        show(LoginUiState(reconnectFailed = true, error = LoginError.NETWORK))
+
+        composeRule.onNodeWithText(text(R.string.login_reconnect_failed)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.login_error_network)).assertIsDisplayed()
+    }
 }

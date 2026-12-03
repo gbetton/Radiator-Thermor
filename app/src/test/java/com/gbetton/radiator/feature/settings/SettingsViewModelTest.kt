@@ -219,6 +219,57 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `without scheduled stops the user logs out`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onRadiatorsChanged(listOf(salon, bureau))
+            val logouts = mutableListOf<Unit>()
+            val collector = launch { viewModel.logouts.collect { logouts += it } }
+
+            viewModel.requestLogout()
+            advanceUntilIdle()
+
+            assertEquals(1, logouts.size)
+            assertEquals(emptyList<String>(), viewModel.uiState.value.logoutBlockedBy)
+            collector.cancel()
+        }
+
+    @Test
+    fun `scheduled stops keep the user from logging out and are named`() =
+        runTest(dispatcher) {
+            autoStops.scheduled += "Salon · Radiateur fenêtre"
+            val viewModel = createViewModel()
+            viewModel.onRadiatorsChanged(listOf(salon, bureau))
+            val logouts = mutableListOf<Unit>()
+            val collector = launch { viewModel.logouts.collect { logouts += it } }
+
+            viewModel.requestLogout()
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Unit>(), logouts)
+            assertEquals(listOf("Salon · Radiateur fenêtre"), viewModel.uiState.value.logoutBlockedBy)
+            viewModel.dismissLogoutBlocked()
+            assertEquals(emptyList<String>(), viewModel.uiState.value.logoutBlockedBy)
+            collector.cancel()
+        }
+
+    @Test
+    fun `a stop scheduled for a radiator missing from the list still keeps the user from logging out`() =
+        runTest(dispatcher) {
+            autoStops.scheduled += "Cuisine"
+            val viewModel = createViewModel()
+            val logouts = mutableListOf<Unit>()
+            val collector = launch { viewModel.logouts.collect { logouts += it } }
+
+            viewModel.requestLogout()
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Unit>(), logouts)
+            assertEquals(listOf("Cuisine"), viewModel.uiState.value.logoutBlockedBy)
+            collector.cancel()
+        }
+
+    @Test
     fun `a failed removal keeps the radiator and shows the error`() =
         runTest(dispatcher) {
             removal.result = RemovalResult.Failure(RemovalError.SESSION_EXPIRED)
@@ -248,8 +299,13 @@ class SettingsViewModelTest {
 
     private class FakeAutoStops : AutoStops {
         val disarmed = mutableListOf<String>()
+        val scheduled = mutableSetOf<String>()
 
-        override fun state(radiatorId: String) = AutoStopState(endTime = LocalTime.of(23, 0), scheduled = false)
+        override fun state(radiatorId: String) =
+            AutoStopState(endTime = LocalTime.of(23, 0), scheduled = radiatorId in scheduled)
+
+        override val scheduledStopTitles: List<String>
+            get() = scheduled.toList()
 
         override fun clearFailedStop(radiatorId: String) = Unit
 

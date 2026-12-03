@@ -10,4 +10,7 @@ interface CredentialStore {
 
     /** Deletes the saved credentials. */
     fun clear()
+
+    /** Whether credentials are saved, without reading them: quick enough to call before the first screen. */
+    fun hasSaved(): Boolean = load() != null
 }

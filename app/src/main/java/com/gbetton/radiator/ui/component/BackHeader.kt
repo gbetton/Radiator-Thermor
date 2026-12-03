@@ -1,6 +1,7 @@
 package com.gbetton.radiator.ui.component
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -15,12 +16,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gbetton.radiator.R
 
-/** Header of a screen opened from another one: a back arrow that calls [onBack], then the screen's [title]. */
+/**
+ * Header of a screen opened from another one: a back arrow that calls [onBack], the screen's [title], then the
+ * screen's [actions], if any, on the right.
+ */
 @Composable
 fun BackHeader(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 24.dp, top = 8.dp),
@@ -35,7 +40,8 @@ fun BackHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(start = 4.dp),
+            modifier = Modifier.padding(start = 4.dp).weight(1f),
         )
+        actions()
     }
 }
