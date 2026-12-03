@@ -1,7 +1,7 @@
 package com.gbetton.radiator.feature.radiators.notification
 
-import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
+import com.gbetton.radiator.feature.login.data.FakeCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginError
 import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.LoginResult
@@ -105,20 +105,6 @@ class RadiatorStatusCheckTest {
         override suspend fun login(credentials: Credentials): LoginResult {
             attempts += credentials
             return result
-        }
-    }
-
-    private class FakeCredentialStore : CredentialStore {
-        var saved: Credentials? = null
-
-        override fun load() = saved
-
-        override fun save(credentials: Credentials) {
-            saved = credentials
-        }
-
-        override fun clear() {
-            saved = null
         }
     }
 

@@ -1,6 +1,7 @@
 package com.gbetton.radiator
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,9 +82,18 @@ private fun SignedInApp(
     var showAddRadiator by rememberSaveable { mutableStateOf(false) }
     var addId by rememberSaveable { mutableIntStateOf(0) }
     var radiatorAdded by rememberSaveable { mutableStateOf(false) }
+    // Collected here rather than in the settings, so a removal that ends after they close still refreshes the list.
+    val settings = settingsViewModel()
+    LaunchedEffect(settings) { settings.removals.collect { radiatorsViewModel.refresh() } }
     when {
         showSettings -> {
-            SettingsRoute(onBack = { showSettings = false }, modifier = modifier, viewModel = settingsViewModel())
+            val radiatorsState by radiatorsViewModel.uiState.collectAsStateWithLifecycle()
+            SettingsRoute(
+                onBack = { showSettings = false },
+                radiators = radiatorsState.radiators,
+                modifier = modifier,
+                viewModel = settings,
+            )
         }
 
         showAddRadiator -> {
