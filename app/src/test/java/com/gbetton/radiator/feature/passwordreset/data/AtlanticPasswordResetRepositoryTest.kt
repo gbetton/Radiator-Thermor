@@ -1,48 +1,32 @@
 package com.gbetton.radiator.feature.passwordreset.data
 
+import com.gbetton.radiator.core.network.AtlanticServerRule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 class AtlanticPasswordResetRepositoryTest {
-    private val server = MockWebServer()
+    @get:Rule
+    val atlantic = AtlanticServerRule()
+    private val server get() = atlantic.server
     private lateinit var repository: AtlanticPasswordResetRepository
 
     @Before
     fun setUp() {
-        server.start()
         repository =
             AtlanticPasswordResetRepository(
                 client = OkHttpClient(),
-                atlanticApiUrl = server.url("/atlantic/"),
+                atlanticApiUrl = atlantic.url,
                 language = { "fr" },
                 ioDispatcher = Dispatchers.Unconfined,
             )
     }
-
-    @After
-    fun tearDown() {
-        server.close()
-    }
-
-    private fun json(
-        code: Int,
-        body: String,
-    ) = MockResponse
-        .Builder()
-        .code(code)
-        .addHeader("Content-Type", "application/json")
-        .body(body)
-        .build()
-
-    private fun enqueueAppToken() = server.enqueue(json(200, """{"access_token":"app-token","token_type":"Bearer"}"""))
 
     /** Checks the app token request, then returns the account request that follows it. */
     private fun takeAccountRequest(): RecordedRequest {
@@ -59,7 +43,7 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `requesting a code sends the address and the device language`() =
         runTest {
-            enqueueAppToken()
+            atlantic.enqueueAppToken()
             server.enqueue(MockResponse(code = 200))
 
             assertEquals(PasswordResetResult.Success(Unit), repository.requestCode("jane@example.com"))
@@ -76,8 +60,8 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `a valid code returns the reset token`() =
         runTest {
-            enqueueAppToken()
-            server.enqueue(json(200, """{"token":"reset-token","uuid":"uuid-1","extra":true}"""))
+            atlantic.enqueueAppToken()
+            server.enqueue(atlantic.json(200, """{"token":"reset-token","uuid":"uuid-1","extra":true}"""))
 
             val result = repository.validateCode("jane@example.com", "123456")
 
@@ -91,7 +75,7 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `updating the password sends the reset token and the new password`() =
         runTest {
-            enqueueAppToken()
+            atlantic.enqueueAppToken()
             server.enqueue(MockResponse(code = 204))
 
             val result = repository.updatePassword(ResetToken("reset-token", "uuid-1"), "n3w\"pass")
@@ -106,9 +90,9 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `the app token is kept for the next steps of the reset`() =
         runTest {
-            enqueueAppToken()
+            atlantic.enqueueAppToken()
             server.enqueue(MockResponse(code = 200))
-            server.enqueue(json(200, """{"token":"reset-token","uuid":"uuid-1"}"""))
+            server.enqueue(atlantic.json(200, """{"token":"reset-token","uuid":"uuid-1"}"""))
 
             repository.requestCode("jane@example.com")
             repository.validateCode("jane@example.com", "123456")
@@ -123,10 +107,10 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `an expired app token is renewed and the request sent again`() =
         runTest {
-            enqueueAppToken()
+            atlantic.enqueueAppToken()
             server.enqueue(MockResponse(code = 200))
             server.enqueue(MockResponse(code = 401))
-            server.enqueue(json(200, """{"access_token":"new-app-token","token_type":"Bearer"}"""))
+            server.enqueue(atlantic.json(200, """{"access_token":"new-app-token","token_type":"Bearer"}"""))
             server.enqueue(MockResponse(code = 200))
 
             repository.requestCode("jane@example.com")
@@ -143,8 +127,8 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `a refused request is rejected`() =
         runTest {
-            enqueueAppToken()
-            server.enqueue(json(400, """{"error":"invalid code"}"""))
+            atlantic.enqueueAppToken()
+            server.enqueue(atlantic.json(400, """{"error":"invalid code"}"""))
 
             assertEquals(
                 PasswordResetResult.Failure(PasswordResetError.REJECTED),
@@ -156,7 +140,7 @@ class AtlanticPasswordResetRepositoryTest {
     fun `server failures and rate limiting mean the service is unavailable`() =
         runTest {
             // The app token is kept between calls, so it is requested only once.
-            enqueueAppToken()
+            atlantic.enqueueAppToken()
             listOf(500, 503, 429).forEach { code ->
                 server.enqueue(MockResponse(code = code))
 
@@ -170,7 +154,7 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `a refused app token means the service is unavailable`() =
         runTest {
-            server.enqueue(json(401, """{"error":"invalid_client"}"""))
+            server.enqueue(atlantic.json(401, """{"error":"invalid_client"}"""))
 
             assertEquals(
                 PasswordResetResult.Failure(PasswordResetError.SERVICE_UNAVAILABLE),
@@ -181,8 +165,8 @@ class AtlanticPasswordResetRepositoryTest {
     @Test
     fun `a code response without token means the service is unavailable`() =
         runTest {
-            enqueueAppToken()
-            server.enqueue(json(200, "{}"))
+            atlantic.enqueueAppToken()
+            server.enqueue(atlantic.json(200, "{}"))
 
             assertEquals(
                 PasswordResetResult.Failure(PasswordResetError.SERVICE_UNAVAILABLE),

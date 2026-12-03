@@ -17,6 +17,10 @@ object HttpStatus {
     const val SERVER_ERROR = 500
 }
 
+/** Whether the server failed or limits the requests: trying again later may work, unlike after a refusal. */
+val Response.isTransientError: Boolean
+    get() = code == HttpStatus.TOO_MANY_REQUESTS || code >= HttpStatus.SERVER_ERROR
+
 /** Decodes the response body as [T], or returns null when it is not the expected JSON. */
 inline fun <reified T> Response.parseOrNull(): T? =
     try {
