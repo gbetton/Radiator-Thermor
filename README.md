@@ -50,6 +50,29 @@ and the chosen setpoint shows in white, as in the bedroom (**Chambre**) here; it
 
 <br clear="right">
 
+### Turn a radiator off at an end time
+
+<img src="docs/user-guide/end-time.png" alt="End time changed" width="270" align="right">
+
+Each radiator that is on shows its end time, **Arrêt à 23:00** (stop at 23:00) by default: the app turns the
+radiator off at that time, even when the app is closed.
+
+- Turning a radiator on schedules its stop. If its end time has already passed today, the app first moves it to
+  half an hour from now, rounded to the nearest half hour.
+- Tap the end time to change it, on a clock dial or with the keyboard, then tap **Valider** (confirm). A time that
+  has passed today means tomorrow. A message above the card says how long the radiator will stay on, here
+  **Chambre restera allumé encore 2 h 30** (the bedroom will stay on for another 2 h 30).
+- A grayed end time is not scheduled, for example when the radiator was turned on outside the app: tap it to
+  schedule the stop.
+- Once the radiator is off, by hand or at its end time, its end time goes back to 23:00.
+
+The stop is exact only with the *Alarms & reminders* permission: the first time a stop is scheduled, the app opens
+that setting. Without it, the stop may come a few minutes late. A stop needs **Se souvenir de moi** at sign-in, so
+the app can reach the radiator while it is closed; if it fails, the card says so in red and a notification tells
+you the radiator is still on.
+
+<br clear="right">
+
 ### Status bar icon
 
 While at least one radiator is on, a flame icon stays in the status bar. Its notification lists the rooms that

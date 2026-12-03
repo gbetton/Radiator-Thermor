@@ -22,6 +22,7 @@ import com.thermor.radiator.feature.passwordreset.PasswordResetActions
 import com.thermor.radiator.feature.passwordreset.PasswordResetScreen
 import com.thermor.radiator.feature.passwordreset.PasswordResetStep
 import com.thermor.radiator.feature.passwordreset.PasswordResetUiState
+import com.thermor.radiator.feature.radiators.EndTimeNotice
 import com.thermor.radiator.feature.radiators.RadiatorsActions
 import com.thermor.radiator.feature.radiators.RadiatorsScreen
 import com.thermor.radiator.feature.radiators.RadiatorsUiState
@@ -39,6 +40,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.time.Duration
+import java.time.LocalTime
 import java.util.Locale
 
 /**
@@ -91,9 +94,20 @@ class UserGuideScreenshots {
     fun radiators() =
         capture("radiators") {
             RadiatorsScreen(
-                state = RadiatorsUiState(isLoading = false, radiators = demoRadiators),
+                state = demoRadiatorsState,
                 actions = RadiatorsActions(),
                 modifier = it,
+            )
+        }
+
+    @Test
+    fun endTime() =
+        capture("end-time") {
+            RadiatorsScreen(
+                state = demoRadiatorsState,
+                actions = RadiatorsActions(),
+                modifier = it,
+                endTimeNotice = EndTimeNotice(BEDROOM_ID, "Chambre", Duration.ofHours(2).plusMinutes(30)),
             )
         }
 
@@ -102,9 +116,7 @@ class UserGuideScreenshots {
         capture("setpoint-change") {
             RadiatorsScreen(
                 state =
-                    RadiatorsUiState(
-                        isLoading = false,
-                        radiators = demoRadiators,
+                    demoRadiatorsState.copy(
                         pendingCommands = setOf(BEDROOM_ID),
                         draftSetpoints = mapOf(BEDROOM_ID to 20.5),
                     ),
@@ -188,6 +200,20 @@ class UserGuideScreenshots {
                 demoRadiator(BEDROOM_ID, "Radiateur", "Chambre", OperatingState.ON, 18.5, 19.0),
                 demoRadiator("io://demo/3#1", "Radiateur", "Bureau", OperatingState.OFF, 17.5, 19.0),
                 demoRadiator("io://demo/4#1", "Sèche-serviettes", "Salle de bain", OperatingState.OFFLINE, null, null),
+            )
+
+        /** The radiators that are on stop at their end time; the bedroom's was just changed. */
+        val demoRadiatorsState =
+            RadiatorsUiState(
+                isLoading = false,
+                radiators = demoRadiators,
+                endTimes =
+                    mapOf(
+                        "io://demo/1#1" to LocalTime.of(23, 0),
+                        "io://demo/5#1" to LocalTime.of(23, 0),
+                        BEDROOM_ID to LocalTime.of(22, 30),
+                    ),
+                scheduledStops = setOf("io://demo/1#1", "io://demo/5#1", BEDROOM_ID),
             )
 
         @Suppress("LongParameterList") // A made-up radiator is fully described by its parameters.
