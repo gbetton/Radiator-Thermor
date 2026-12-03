@@ -14,6 +14,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import com.gbetton.radiator.feature.addbridge.AddBridgeViewModel
+import com.gbetton.radiator.feature.addbridge.data.BridgePairing
+import com.gbetton.radiator.feature.addbridge.data.BridgeResult
 import com.gbetton.radiator.feature.addradiator.AddRadiatorViewModel
 import com.gbetton.radiator.feature.addradiator.data.FoundRadiator
 import com.gbetton.radiator.feature.addradiator.data.PairingResult
@@ -73,7 +76,10 @@ class RadiatorAppTest {
 
     private val loginViewModel = LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler())
 
-    private fun setContentSignedOut(repository: RadiatorRepository = OneRadiatorRepository()) {
+    private fun setContentSignedOut(
+        repository: RadiatorRepository = OneRadiatorRepository(),
+        bridgePairing: BridgePairing = FakeBridgePairing(hasBridge = true),
+    ) {
         val radiatorsViewModel =
             RadiatorsViewModel(repository, NoOpController(), notifier, NoAutoStops(), NoOrderStore())
         val settingsViewModel =
@@ -94,13 +100,17 @@ class RadiatorAppTest {
                     createAccountViewModel = { _, email ->
                         remember { CreateAccountViewModel(SucceedingAccountCreation(), email) }
                     },
+                    addBridgeViewModel = { addId -> remember(addId) { AddBridgeViewModel(bridgePairing) } },
                 )
             }
         }
     }
 
-    private fun signIn(repository: RadiatorRepository) {
-        setContentSignedOut(repository)
+    private fun signIn(
+        repository: RadiatorRepository,
+        bridgePairing: BridgePairing = FakeBridgePairing(hasBridge = true),
+    ) {
+        setContentSignedOut(repository, bridgePairing)
         composeRule.onNodeWithText(text(R.string.login_username)).performTextInput("jane@example.com")
         composeRule.onNodeWithText(text(R.string.login_password)).performTextInput("s3cret")
         composeRule.onNodeWithText(text(R.string.login_submit)).performClick()
@@ -185,6 +195,27 @@ class RadiatorAppTest {
     }
 
     @Test
+    fun withoutABridgeThePlusButtonAddsTheBridgeThenARadiator() {
+        val bridgePairing = FakeBridgePairing(hasBridge = false)
+        signIn(OneRadiatorRepository(), bridgePairing)
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_add)).performClick()
+        composeRule.waitUntil {
+            composeRule.onAllNodesWithText(text(R.string.add_bridge_next)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(text(R.string.add_bridge_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.add_bridge_next)).performClick()
+        composeRule.onNodeWithText(text(R.string.add_bridge_pin)).performTextInput("123456789012")
+        composeRule.onNodeWithText(text(R.string.add_bridge_submit)).performScrollTo().performClick()
+
+        composeRule.waitUntil {
+            composeRule.onAllNodesWithText(text(R.string.add_radiator_title)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(listOf("123456789012"), bridgePairing.added)
+    }
+
+    @Test
     fun theAddFlowClosesBackToTheList() {
         signIn(OneRadiatorRepository())
         composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
@@ -238,6 +269,19 @@ class RadiatorAppTest {
             token: ResetToken,
             password: String,
         ) = PasswordResetResult.Success(Unit)
+    }
+
+    private class FakeBridgePairing(
+        private val hasBridge: Boolean,
+    ) : BridgePairing {
+        val added = mutableListOf<String>()
+
+        override suspend fun hasBridge() = BridgeResult.Success(hasBridge)
+
+        override suspend fun addBridge(pin: String): BridgeResult<Unit> {
+            added += pin
+            return BridgeResult.Success(Unit)
+        }
     }
 
     private class SucceedingAccountCreation : AccountCreationRepository {
