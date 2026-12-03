@@ -15,6 +15,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.scale
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.gbetton.radiator.feature.addbridge.AddBridgeActions
+import com.gbetton.radiator.feature.addbridge.AddBridgeScreen
+import com.gbetton.radiator.feature.addbridge.AddBridgeStep
+import com.gbetton.radiator.feature.addbridge.AddBridgeUiState
 import com.gbetton.radiator.feature.addradiator.AddRadiatorActions
 import com.gbetton.radiator.feature.addradiator.AddRadiatorScreen
 import com.gbetton.radiator.feature.addradiator.AddRadiatorStep
@@ -140,6 +144,26 @@ class UserGuideScreenshots {
                 state = SettingsUiState(refreshInterval = RefreshInterval.THIRTY_MINUTES, radiators = demoRadiators),
                 onBack = {},
                 onRefreshIntervalSelected = {},
+                modifier = it,
+            )
+        }
+
+    @Test
+    fun addBridgePrepare() =
+        capture("add-bridge-1-prepare") {
+            AddBridgeScreen(
+                state = AddBridgeUiState(step = AddBridgeStep.PREPARE),
+                actions = AddBridgeActions(),
+                modifier = it,
+            )
+        }
+
+    @Test
+    fun addBridgePin() =
+        capture("add-bridge-2-pin") {
+            AddBridgeScreen(
+                state = AddBridgeUiState(step = AddBridgeStep.PIN, pin = "123456789012"),
+                actions = AddBridgeActions(),
                 modifier = it,
             )
         }

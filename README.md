@@ -126,6 +126,22 @@ You are back on the radiator list, which shows **Radiateur ajouté.** (radiator 
 devices and connection methods are not supported. To put a radiator in a room that already has io radiators, use
 the Cozytouch app.
 
+### Add a Cozytouch bridge
+
+| 1. Plug in | 2. PIN |
+| --- | --- |
+| <img src="docs/user-guide/add-bridge-1-prepare.png" alt="Add a bridge, plug-in step" width="230"> | <img src="docs/user-guide/add-bridge-2-pin.png" alt="Add a bridge, PIN step" width="230"> |
+
+When your account has no Cozytouch bridge yet, **+** first adds one (**Ajouter un bridge**):
+
+1. Plug the bridge in and connect it to your Internet box, wait until its light stays on, then tap **Suivant**
+   (next).
+2. Type the 12-digit PIN printed on the bridge's label, or tap **Scanner le QR code** (scan the QR code) to read
+   it, then tap **Ajouter le bridge** (add the bridge). This can take a few minutes.
+
+The radiator flow then opens, to add your first radiator. If your account has no home yet, as when it was created
+from this app, the app creates one named « Maison ».
+
 ### Create an account
 
 <img src="docs/user-guide/create-account.png" alt="Account creation" width="270" align="right">
