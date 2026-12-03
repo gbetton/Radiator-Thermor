@@ -1,7 +1,7 @@
 package com.gbetton.radiator.feature.login
 
-import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
+import com.gbetton.radiator.feature.login.data.FakeCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginError
 import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.LoginResult
@@ -276,20 +276,6 @@ class LoginViewModelTest {
 
         override fun logout() {
             logouts++
-        }
-    }
-
-    private class FakeCredentialStore : CredentialStore {
-        var saved: Credentials? = null
-
-        override fun load(): Credentials? = saved
-
-        override fun save(credentials: Credentials) {
-            saved = credentials
-        }
-
-        override fun clear() {
-            saved = null
         }
     }
 

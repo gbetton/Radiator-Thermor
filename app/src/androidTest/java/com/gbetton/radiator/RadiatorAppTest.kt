@@ -46,8 +46,10 @@ import com.gbetton.radiator.feature.radiators.data.RadiatorsResult
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import com.gbetton.radiator.feature.settings.SettingsViewModel
+import com.gbetton.radiator.feature.settings.data.RadiatorRemoval
 import com.gbetton.radiator.feature.settings.data.RefreshInterval
 import com.gbetton.radiator.feature.settings.data.RefreshIntervalStore
+import com.gbetton.radiator.feature.settings.data.RemovalResult
 import com.gbetton.radiator.ui.theme.RadiatorTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -74,7 +76,8 @@ class RadiatorAppTest {
     private fun setContentSignedOut(repository: RadiatorRepository = OneRadiatorRepository()) {
         val radiatorsViewModel =
             RadiatorsViewModel(repository, NoOpController(), notifier, NoAutoStops(), NoOrderStore())
-        val settingsViewModel = SettingsViewModel(DefaultIntervalStore(), NoCredentialStore(), NoOpScheduler())
+        val settingsViewModel =
+            SettingsViewModel(DefaultIntervalStore(), NoCredentialStore(), NoOpScheduler(), NoRemoval(), NoAutoStops())
         composeRule.setContent {
             RadiatorTheme {
                 RadiatorApp(
@@ -300,6 +303,10 @@ class RadiatorAppTest {
         override fun load() = emptyList<String>()
 
         override fun save(order: List<String>) = Unit
+    }
+
+    private class NoRemoval : RadiatorRemoval {
+        override suspend fun remove(radiatorId: String) = RemovalResult.Success
     }
 
     private class NoAutoStops : AutoStops {

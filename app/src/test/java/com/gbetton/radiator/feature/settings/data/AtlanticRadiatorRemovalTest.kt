@@ -2,8 +2,8 @@ package com.gbetton.radiator.feature.settings.data
 
 import com.gbetton.radiator.core.network.AtlanticServerRule
 import com.gbetton.radiator.feature.login.data.AtlanticTokenStore
-import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
+import com.gbetton.radiator.feature.login.data.FakeCredentialStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -217,18 +217,4 @@ class AtlanticRadiatorRemovalTest {
 
             assertEquals(RemovalResult.Failure(RemovalError.NETWORK), removal().remove("io://1/1#1"))
         }
-
-    private class FakeCredentialStore : CredentialStore {
-        var saved: Credentials? = null
-
-        override fun load() = saved
-
-        override fun save(credentials: Credentials) {
-            saved = credentials
-        }
-
-        override fun clear() {
-            saved = null
-        }
-    }
 }
