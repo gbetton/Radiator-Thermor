@@ -182,6 +182,7 @@ class LoginViewModelTest {
             assertNull(state.signedInAs)
             assertEquals(credentials.username, state.username)
             assertEquals("", state.password)
+            assertEquals(1, repository.logouts)
         }
 
     @Test
@@ -266,10 +267,15 @@ class LoginViewModelTest {
         var result: LoginResult = LoginResult.Success
         var pending: CompletableDeferred<LoginResult>? = null
         var lastCredentials: Credentials? = null
+        var logouts = 0
 
         override suspend fun login(credentials: Credentials): LoginResult {
             lastCredentials = credentials
             return pending?.await() ?: result
+        }
+
+        override fun logout() {
+            logouts++
         }
     }
 

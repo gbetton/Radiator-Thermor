@@ -7,6 +7,7 @@ import com.gbetton.radiator.feature.addradiator.data.OverkizRadiatorPairing
 import com.gbetton.radiator.feature.addradiator.data.RadiatorPairing
 import com.gbetton.radiator.feature.createaccount.data.AccountCreationRepository
 import com.gbetton.radiator.feature.createaccount.data.AtlanticAccountCreationRepository
+import com.gbetton.radiator.feature.login.data.AtlanticTokenStore
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.EncryptedCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginRepository
@@ -29,6 +30,8 @@ import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusCheck
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import com.gbetton.radiator.feature.radiators.notification.WorkManagerRadiatorStatusScheduler
+import com.gbetton.radiator.feature.settings.data.AtlanticRadiatorRemoval
+import com.gbetton.radiator.feature.settings.data.RadiatorRemoval
 import com.gbetton.radiator.feature.settings.data.RefreshIntervalStore
 import com.gbetton.radiator.feature.settings.data.SharedPreferencesRefreshIntervalStore
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +48,10 @@ class AppContainer(
         OkHttpClient.Builder().cookieJar(InMemoryCookieJar()).build()
     }
 
-    val loginRepository: LoginRepository by lazy { OverkizLoginRepository(httpClient) }
+    /** The Atlantic token of the signed-in user, set at login. */
+    val atlanticTokenStore = AtlanticTokenStore()
+
+    val loginRepository: LoginRepository by lazy { OverkizLoginRepository(httpClient, tokenStore = atlanticTokenStore) }
 
     val passwordResetRepository: PasswordResetRepository by lazy { AtlanticPasswordResetRepository(httpClient) }
 
@@ -56,6 +62,10 @@ class AppContainer(
     val radiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
 
     val radiatorPairing: RadiatorPairing by lazy { OverkizRadiatorPairing(httpClient) }
+
+    val radiatorRemoval: RadiatorRemoval by lazy {
+        AtlanticRadiatorRemoval(httpClient, atlanticTokenStore, credentialStore)
+    }
 
     /** Runs work that must outlive a screen, such as abandoning a pairing the user left. */
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

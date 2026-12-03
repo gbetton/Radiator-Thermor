@@ -24,20 +24,26 @@ import java.io.IOException
  * 2. exchange that token for a JWT;
  * 3. open an Overkiz session with the JWT. The session cookie is kept by [client]'s cookie jar.
  *
+ * The access token of step 1 is kept in [tokenStore], for the Atlantic API calls made as the user.
+ *
  * This is the flow used by the Cozytouch app, as documented by the pyoverkiz library.
  */
 class OverkizLoginRepository(
     private val client: OkHttpClient,
     private val atlanticApiUrl: HttpUrl = ATLANTIC_API_URL.toHttpUrl(),
     private val overkizApiUrl: HttpUrl = OVERKIZ_API_URL.toHttpUrl(),
+    private val tokenStore: AtlanticTokenStore = AtlanticTokenStore(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : LoginRepository {
     override suspend fun login(credentials: Credentials): LoginResult =
         withContext(ioDispatcher) {
+            // A failed login must not leave the token of the previous account behind.
+            tokenStore.clear()
             try {
                 val accessToken = requestAccessToken(credentials)
                 val jwt = requestJwt(accessToken)
                 openOverkizSession(jwt)
+                tokenStore.token = accessToken
                 LoginResult.Success
             } catch (e: LoginException) {
                 LoginResult.Failure(e.error)
@@ -45,6 +51,10 @@ class OverkizLoginRepository(
                 LoginResult.Failure(LoginError.NETWORK)
             }
         }
+
+    override fun logout() {
+        tokenStore.clear()
+    }
 
     private fun requestAccessToken(credentials: Credentials): String {
         val request =
