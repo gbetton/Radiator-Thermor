@@ -58,6 +58,9 @@
     <string name="radiators_error_session_expired">Votre session a expiré. Reconnectez-vous pour voir vos radiateurs.</string>
     <string name="radiators_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
     <string name="radiators_power_description">Marche/arrêt du radiateur %1$s</string>
+    <!-- TalkBack actions that move a radiator card within its group. -->
+    <string name="radiators_move_up">Monter</string>
+    <string name="radiators_move_down">Descendre</string>
     <string name="radiators_open_settings">Réglages</string>
     <string name="radiators_setpoint_decrease">Baisser la consigne</string>
     <string name="radiators_setpoint_increase">Augmenter la consigne</string>

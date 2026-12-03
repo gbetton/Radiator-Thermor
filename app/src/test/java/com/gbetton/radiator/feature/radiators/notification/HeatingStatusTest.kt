@@ -33,6 +33,15 @@ class HeatingStatusTest {
     }
 
     @Test
+    fun `rooms follow the order chosen by the user`() {
+        val status =
+            listOf(radiator("Chambre", OperatingState.ON), radiator("Salon", OperatingState.ON))
+                .heatingStatus(savedOrder = listOf("Salon", "Chambre"))
+
+        assertEquals(HeatingStatus(listOf("Salon", "Chambre")), status)
+    }
+
+    @Test
     fun `there is no status when no radiator is on`() {
         val radiators =
             listOf(

@@ -18,10 +18,10 @@ data class HeatingStatus(
     val rooms: List<String>,
 )
 
-/** The heating status of these radiators, or null when none of them is on. */
-fun List<Radiator>.heatingStatus(): HeatingStatus? =
+/** The heating status of these radiators, in the order chosen by the user, or null when none of them is on. */
+fun List<Radiator>.heatingStatus(savedOrder: List<String> = emptyList()): HeatingStatus? =
     filter { it.operatingState == OperatingState.ON }
-        .inDisplayOrder()
+        .inDisplayOrder(savedOrder)
         .map { it.title }
         .takeIf { it.isNotEmpty() }
         ?.let(::HeatingStatus)

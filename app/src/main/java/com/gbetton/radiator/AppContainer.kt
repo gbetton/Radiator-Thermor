@@ -17,7 +17,9 @@ import com.gbetton.radiator.feature.radiators.autostop.SharedPreferencesAutoStop
 import com.gbetton.radiator.feature.radiators.data.OverkizRadiatorController
 import com.gbetton.radiator.feature.radiators.data.OverkizRadiatorRepository
 import com.gbetton.radiator.feature.radiators.data.RadiatorController
+import com.gbetton.radiator.feature.radiators.data.RadiatorOrderStore
 import com.gbetton.radiator.feature.radiators.data.RadiatorRepository
+import com.gbetton.radiator.feature.radiators.data.SharedPreferencesRadiatorOrderStore
 import com.gbetton.radiator.feature.radiators.notification.AndroidRadiatorStatusNotifier
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusCheck
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusNotifier
@@ -44,7 +46,15 @@ class AppContainer(
 
     val radiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
 
-    val radiatorStatusNotifier: RadiatorStatusNotifier by lazy { AndroidRadiatorStatusNotifier(context) }
+    val radiatorOrderStore: RadiatorOrderStore by lazy {
+        SharedPreferencesRadiatorOrderStore(
+            context.getSharedPreferences(SharedPreferencesRadiatorOrderStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+        )
+    }
+
+    val radiatorStatusNotifier: RadiatorStatusNotifier by lazy {
+        AndroidRadiatorStatusNotifier(context, radiatorOrderStore)
+    }
 
     val radiatorStatusCheck: RadiatorStatusCheck by lazy {
         RadiatorStatusCheck(radiatorRepository, loginRepository, credentialStore, radiatorStatusNotifier)

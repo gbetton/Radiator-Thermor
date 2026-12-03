@@ -7,6 +7,7 @@ import com.gbetton.radiator.feature.radiators.data.CommandResult
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.Radiator
 import com.gbetton.radiator.feature.radiators.data.RadiatorController
+import com.gbetton.radiator.feature.radiators.data.RadiatorOrderStore
 import com.gbetton.radiator.feature.radiators.data.RadiatorRepository
 import com.gbetton.radiator.feature.radiators.data.RadiatorsError
 import com.gbetton.radiator.feature.radiators.data.RadiatorsResult
@@ -43,6 +44,7 @@ class RadiatorsViewModelTest {
     private val controller = FakeRadiatorController()
     private val notifier = FakeStatusNotifier()
     private val autoStops = FakeAutoStops()
+    private val orderStore = FakeOrderStore()
     private val salon =
         Radiator(
             id = "io://g/1#1",
@@ -64,7 +66,7 @@ class RadiatorsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = RadiatorsViewModel(repository, controller, notifier, autoStops)
+    private fun createViewModel() = RadiatorsViewModel(repository, controller, notifier, autoStops, orderStore)
 
     @Test
     fun `starts loading and shows the radiators of the first answer`() =
@@ -389,6 +391,69 @@ class RadiatorsViewModelTest {
             assertEquals(mapOf(bureau.id to LocalTime.of(22, 0)), viewModel.uiState.value.failedStops)
             assertEquals(mapOf(bureau.id to LocalTime.of(22, 0)), autoStops.failed)
         }
+
+    @Test
+    fun `radiators follow the saved order within their groups`() =
+        runTest(dispatcher) {
+            val bureau = salon.copy(id = "io://g/2#1", name = "Bureau")
+            val cave = salon.copy(id = "io://g/3#1", name = "Cave", operatingState = OperatingState.OFF)
+            orderStore.saved = listOf(cave.id, salon.id, bureau.id)
+            repository.results += RadiatorsResult.Success(listOf(bureau, cave, salon))
+            val viewModel = createViewModel()
+
+            val job = launch { viewModel.keepRefreshed() }
+            runCurrent()
+
+            assertEquals(listOf(salon, bureau, cave), viewModel.uiState.value.orderedRadiators)
+            job.cancel()
+        }
+
+    @Test
+    fun `moving a radiator within its group keeps the new order`() =
+        runTest(dispatcher) {
+            val bureau = salon.copy(id = "io://g/2#1", name = "Bureau")
+            // Absent from this answer, for example unplugged: it keeps its place for when it comes back.
+            orderStore.saved = listOf("io://g/9#1", salon.id, bureau.id)
+            repository.results += RadiatorsResult.Success(listOf(salon, bureau))
+            val viewModel = createViewModel()
+            val job = launch { viewModel.keepRefreshed() }
+            runCurrent()
+
+            viewModel.moveRadiator(bureau.id, salon.id)
+            runCurrent()
+
+            assertEquals(listOf(bureau, salon), viewModel.uiState.value.orderedRadiators)
+            assertEquals(listOf(bureau.id, salon.id, "io://g/9#1"), orderStore.saved)
+            // The status icon lists the rooms in the new order.
+            assertEquals(2, notifier.updates.size)
+            job.cancel()
+        }
+
+    @Test
+    fun `a radiator cannot move into another state group`() =
+        runTest(dispatcher) {
+            val bureau = salon.copy(id = "io://g/2#1", name = "Bureau", operatingState = OperatingState.OFF)
+            repository.results += RadiatorsResult.Success(listOf(salon, bureau))
+            val viewModel = createViewModel()
+            val job = launch { viewModel.keepRefreshed() }
+            runCurrent()
+
+            viewModel.moveRadiator(bureau.id, salon.id)
+
+            assertEquals(listOf(salon, bureau), viewModel.uiState.value.orderedRadiators)
+            assertEquals(emptyList<String>(), orderStore.saved)
+            job.cancel()
+        }
+
+    private class FakeOrderStore : RadiatorOrderStore {
+        var saved: List<String> = emptyList()
+
+        override fun load() = saved
+
+        override fun save(order: List<String>) {
+            saved = order
+        }
+    }
 
     private class FakeRadiatorRepository : RadiatorRepository {
         val results = ArrayDeque<RadiatorsResult>()

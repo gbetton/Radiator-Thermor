@@ -11,9 +11,12 @@ import com.gbetton.radiator.feature.radiators.data.CommandResult
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.Radiator
 import com.gbetton.radiator.feature.radiators.data.RadiatorController
+import com.gbetton.radiator.feature.radiators.data.RadiatorOrderStore
 import com.gbetton.radiator.feature.radiators.data.RadiatorRepository
 import com.gbetton.radiator.feature.radiators.data.RadiatorsError
 import com.gbetton.radiator.feature.radiators.data.RadiatorsResult
+import com.gbetton.radiator.feature.radiators.data.inDisplayOrder
+import com.gbetton.radiator.feature.radiators.data.withMove
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusNotifier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -56,7 +59,12 @@ data class RadiatorsUiState(
     val failedStops: Map<String, LocalTime> = emptyMap(),
     /** True when the app should send the user to the "Alarms & reminders" settings, once. */
     val askExactAlarmPermission: Boolean = false,
-)
+    /** Order of the radiators chosen by the user, as radiator ids, within their state groups. */
+    val order: List<String> = emptyList(),
+) {
+    /** The radiators in the order they are shown. */
+    val orderedRadiators: List<Radiator> by lazy { radiators.inDisplayOrder(order) }
+}
 
 /** Told once the user has changed a radiator's end time: how long the radiator will stay on. */
 data class EndTimeNotice(
@@ -84,19 +92,20 @@ class RadiatorsViewModel(
     private val controller: RadiatorController,
     private val statusNotifier: RadiatorStatusNotifier,
     private val autoStops: AutoStops,
+    private val orderStore: RadiatorOrderStore,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(RadiatorsUiState())
+    private val _uiState = MutableStateFlow(RadiatorsUiState(order = orderStore.load()))
     val uiState: StateFlow<RadiatorsUiState> = _uiState.asStateFlow()
 
     init {
-        // The status bar icon follows every new list of radiators: loads and confirmed commands.
-        // Nothing is known before the first answer, so the icon is left as it is until then.
+        // The status bar icon follows every new list of radiators (loads and confirmed commands) and their
+        // order. Nothing is known before the first answer, so the icon is left as it is until then.
         viewModelScope.launch {
             _uiState
                 .filter { !it.isLoading }
-                .map { it.radiators }
+                .map { it.radiators to it.order }
                 .distinctUntilChanged()
-                .collect { statusNotifier.update(it) }
+                .collect { (radiators) -> statusNotifier.update(radiators) }
         }
     }
 
@@ -193,6 +202,23 @@ class RadiatorsViewModel(
         endTimeNoticeChannel.trySend(EndTimeNotice(radiatorId, radiator.title, remaining))
     }
 
+    /**
+     * Moves the radiator [fromId] to the place of [toId] and keeps the new order. Ignored when they are not
+     * in the same state group: radiators stay grouped by state.
+     */
+    fun moveRadiator(
+        fromId: String,
+        toId: String,
+    ) {
+        val state = _uiState.value
+        val moved = state.orderedRadiators.withMove(fromId, toId) ?: return
+        val shownIds = moved.map { it.id }
+        // Radiators missing from this answer keep their place for when they come back.
+        val order = shownIds + state.order.filter { it !in shownIds }
+        orderStore.save(order)
+        _uiState.update { it.copy(order = order) }
+    }
+
     /** Called once the app has sent the user to the "Alarms & reminders" settings. */
     fun onExactAlarmPermissionAsked() {
         _uiState.update { it.copy(askExactAlarmPermission = false) }
@@ -253,6 +279,7 @@ class RadiatorsViewModel(
                         container.radiatorController,
                         container.radiatorStatusNotifier,
                         container.autoStop,
+                        container.radiatorOrderStore,
                     )
                 }
             }

@@ -1,21 +1,32 @@
 package com.gbetton.radiator.feature.radiators
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.radiator.R
 import com.gbetton.radiator.feature.radiators.data.CommandError
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.Radiator
 import com.gbetton.radiator.feature.radiators.data.RadiatorsError
+import com.gbetton.radiator.feature.radiators.data.withMove
 import com.gbetton.radiator.ui.theme.RadiatorTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -364,5 +375,101 @@ class RadiatorsScreenTest {
         composeRule.onNodeWithContentDescription(text(R.string.radiators_open_settings)).performClick()
 
         assertEquals(1, opens)
+    }
+
+    private val salonOn = Radiator("io://g/1#1", "Radiateur", 19.5, OperatingState.ON, 21.0, room = "Salon")
+    private val chambreOn = Radiator("io://g/2#1", "Radiateur", 19.0, OperatingState.ON, 20.0, room = "Chambre")
+    private val bureauOff = Radiator("io://g/3#1", "Radiateur", 18.0, OperatingState.OFF, 17.0, room = "Bureau")
+
+    /** Shows the list and applies moves as the view model does, so the cards really move. */
+    private fun showReorderable(radiators: List<Radiator>): () -> List<String> {
+        var state by mutableStateOf(RadiatorsUiState(isLoading = false, radiators = radiators))
+        composeRule.setContent {
+            RadiatorTheme {
+                RadiatorsScreen(
+                    state = state,
+                    actions =
+                        RadiatorsActions(
+                            onMove = { from, to ->
+                                state.orderedRadiators.withMove(from, to)?.let { moved ->
+                                    state = state.copy(order = moved.map { it.id })
+                                }
+                            },
+                        ),
+                )
+            }
+        }
+        return { state.orderedRadiators.map { it.title } }
+    }
+
+    /** Long-presses the card showing [title], then drags it by [cards] card heights (negative: upwards). */
+    private fun dragCard(
+        title: String,
+        cards: Float,
+    ) {
+        card(title).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + LONG_PRESS_MARGIN_MILLIS)
+            repeat(DRAG_STEPS) {
+                moveBy(Offset(0f, height * cards / DRAG_STEPS))
+                advanceEventTime(DRAG_STEP_MILLIS)
+            }
+            up()
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun card(title: String) =
+        composeRule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasAnyDescendant(hasText(title)),
+        )
+
+    private fun customActions(title: String) =
+        card(title).fetchSemanticsNode().config.getOrElse(SemanticsActions.CustomActions) { emptyList() }
+
+    @Test
+    fun aCardDraggedAfterALongPressMovesWithinItsGroup() {
+        val order = showReorderable(listOf(salonOn, chambreOn, bureauOff))
+        assertEquals(listOf("Chambre", "Salon", "Bureau"), order())
+
+        dragCard("Salon", cards = -1.5f)
+
+        assertEquals(listOf("Salon", "Chambre", "Bureau"), order())
+    }
+
+    @Test
+    fun aCardCannotBeDraggedIntoAnotherGroup() {
+        val order = showReorderable(listOf(salonOn, chambreOn, bureauOff))
+
+        dragCard("Bureau", cards = -2f)
+
+        assertEquals(listOf("Chambre", "Salon", "Bureau"), order())
+    }
+
+    @Test
+    fun talkBackCanMoveACardUpOrDownWithinItsGroupOnly() {
+        val order = showReorderable(listOf(salonOn, chambreOn, bureauOff))
+        val up = text(R.string.radiators_move_up)
+        val down = text(R.string.radiators_move_down)
+
+        assertEquals(listOf(down), customActions("Chambre").map { it.label })
+        assertEquals(listOf(up), customActions("Salon").map { it.label })
+        // Alone in its group: nothing to swap with.
+        card("Bureau").assert(
+            SemanticsMatcher("has no move action") {
+                it.config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.isEmpty()
+            },
+        )
+
+        customActions("Chambre").single().action()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Salon", "Chambre", "Bureau"), order())
+    }
+
+    private companion object {
+        const val LONG_PRESS_MARGIN_MILLIS = 200L
+        const val DRAG_STEPS = 10
+        const val DRAG_STEP_MILLIS = 50L
     }
 }

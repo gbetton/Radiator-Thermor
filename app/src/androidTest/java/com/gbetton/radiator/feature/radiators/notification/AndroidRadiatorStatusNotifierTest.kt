@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.Radiator
+import com.gbetton.radiator.feature.radiators.data.RadiatorOrderStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,7 +26,8 @@ class AndroidRadiatorStatusNotifierTest {
     val notificationPermission: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val notifier = AndroidRadiatorStatusNotifier(context)
+    private val orderStore = InMemoryOrderStore()
+    private val notifier = AndroidRadiatorStatusNotifier(context, orderStore)
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     private fun radiator(
@@ -51,6 +53,26 @@ class AndroidRadiatorStatusNotifierTest {
     @After
     fun tearDown() {
         notifier.clear()
+    }
+
+    @Test
+    fun roomsFollowTheOrderChosenByTheUser() {
+        orderStore.saved = listOf("Salon", "Chambre")
+
+        notifier.update(listOf(radiator("Chambre", OperatingState.ON), radiator("Salon", OperatingState.ON)))
+
+        waitUntil { statusText() == "Salon, Chambre" }
+        assertEquals("Salon, Chambre", statusText())
+    }
+
+    private class InMemoryOrderStore : RadiatorOrderStore {
+        var saved: List<String> = emptyList()
+
+        override fun load() = saved
+
+        override fun save(order: List<String>) {
+            saved = order
+        }
     }
 
     @Test

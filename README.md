@@ -25,10 +25,13 @@ Sign in with the email address and password of your Cozytouch account, then tap 
 
 <img src="docs/user-guide/radiators.png" alt="Radiator list" width="270" align="right">
 
-Once signed in, the app lists the radiators of your account, by room:
+Once signed in, the app lists the radiators of your account, grouped by state:
 
 - radiators that are on (**Allumé**) come first, then those that are off (**Éteint**), then those Overkiz cannot
   reach (**Hors ligne**, offline);
+- within each group, radiators are listed by room, until you choose another order: long-press a card, then drag
+  it up or down. A card only moves within its group, and the app keeps your order, also after a restart. With
+  TalkBack, use the **Monter** and **Descendre** actions of a card;
 - when a room has several radiators, each card also shows the radiator's own name;
 - a radiator that is on shows the measured room temperature, an arrow, then its setpoint in orange; a radiator
   that is off shows only the measured temperature.
@@ -76,7 +79,8 @@ you the radiator is still on.
 ### Status bar icon
 
 While at least one radiator is on, a flame icon stays in the status bar. Its notification lists the rooms that
-are heating; tapping it opens the app. On Android 13 and later, the app asks for permission to show it.
+are heating, in the order of the list; tapping it opens the app. On Android 13 and later, the app asks for
+permission to show it.
 
 The icon follows the radiator list while the app is open. When the app is closed, it is refreshed in the
 background, if you chose **Se souvenir de moi** at sign-in.

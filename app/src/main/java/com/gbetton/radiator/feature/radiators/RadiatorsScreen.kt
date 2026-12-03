@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,7 +54,6 @@ import com.gbetton.radiator.R
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.Radiator
 import com.gbetton.radiator.feature.radiators.data.RadiatorsError
-import com.gbetton.radiator.feature.radiators.data.inDisplayOrder
 import com.gbetton.radiator.ui.theme.RadiatorTheme
 import kotlinx.coroutines.delay
 import java.time.LocalTime
@@ -97,6 +95,7 @@ fun RadiatorsRoute(
                 onPowerChange = viewModel::setPower,
                 onSetpointStep = viewModel::changeSetpoint,
                 onEndTimeChange = viewModel::setEndTime,
+                onMove = viewModel::moveRadiator,
             ),
         modifier = modifier,
     )
@@ -158,6 +157,8 @@ data class RadiatorsActions(
     val onSetpointStep: (String, Int) -> Unit = { _, _ -> },
     /** Sets the end time of the radiator with the given id, which schedules its automatic stop. */
     val onEndTimeChange: (String, LocalTime) -> Unit = { _, _ -> },
+    /** Moves the radiator with the first id to the place of the one with the second id, in the same group. */
+    val onMove: (String, String) -> Unit = { _, _ -> },
 )
 
 /** [endTimeNotice], when set, shows above the card of the radiator whose end time was just changed. */
@@ -210,55 +211,6 @@ private fun RadiatorsContent(
     }
 }
 
-@Composable
-private fun RadiatorList(
-    state: RadiatorsUiState,
-    actions: RadiatorsActions,
-    endTimeNotice: EndTimeNotice?,
-) {
-    // Computed again only when the radiators change, not when a command or a draft setpoint changes.
-    val ordered = remember(state.radiators) { state.radiators.inDisplayOrder() }
-    val sharedRooms =
-        remember(state.radiators) {
-            state.radiators
-                .mapNotNull { it.room }
-                .groupingBy { it }
-                .eachCount()
-                .filterValues { it > 1 }
-                .keys
-        }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        state.error?.let { error ->
-            item { ErrorMessage(error = error, actions = actions) }
-        }
-        items(ordered, key = { it.id }) { radiator ->
-            if (endTimeNotice?.radiatorId == radiator.id) {
-                EndTimeNoticeCard(notice = endTimeNotice, modifier = Modifier.padding(bottom = 8.dp))
-            }
-            RadiatorCard(
-                radiator = radiator,
-                showDeviceName = radiator.room in sharedRooms,
-                commandState =
-                    RadiatorCommandState(
-                        isPending = radiator.id in state.pendingCommands,
-                        draftSetpoint = state.draftSetpoints[radiator.id],
-                        error = state.commandErrors[radiator.id],
-                    ),
-                onPowerChange = { on -> actions.onPowerChange(radiator.id, on) },
-                onSetpointStep = { steps -> actions.onSetpointStep(radiator.id, steps) },
-                endTime = state.endTimes[radiator.id],
-                stopScheduled = radiator.id in state.scheduledStops,
-                failedStop = state.failedStops[radiator.id],
-                onEndTimeChange = { time -> actions.onEndTimeChange(radiator.id, time) },
-            )
-        }
-    }
-}
-
 /** Shown when there is no radiator to list: the error if loading failed, otherwise an empty account. */
 @Composable
 private fun EmptyOrError(
@@ -288,7 +240,7 @@ private fun EmptyOrError(
 }
 
 @Composable
-private fun ErrorMessage(
+internal fun ErrorMessage(
     error: RadiatorsError,
     actions: RadiatorsActions,
 ) {
