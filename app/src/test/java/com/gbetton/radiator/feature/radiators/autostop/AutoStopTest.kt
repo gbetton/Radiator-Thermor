@@ -1,5 +1,6 @@
 package com.gbetton.radiator.feature.radiators.autostop
 
+import com.gbetton.radiator.feature.login.data.AutoReconnectStore
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.LoginError
@@ -40,7 +41,7 @@ class AutoStopTest {
             store = store,
             scheduler = scheduler,
             controller = controller,
-            session = RememberedSession(login, credentials, Dispatchers.Unconfined),
+            session = RememberedSession(login, credentials, AlwaysReconnect(), Dispatchers.Unconfined),
             reporter = reporter,
             clock = clock,
         )
@@ -358,5 +359,9 @@ class AutoStopTest {
         ) {
             failures += "$title ${endTime.formatEndTime()}"
         }
+    }
+
+    private class AlwaysReconnect : AutoReconnectStore {
+        override var enabled = true
     }
 }

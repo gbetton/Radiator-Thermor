@@ -1,28 +1,23 @@
 package com.gbetton.radiator.feature.radiators.notification
 
-import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.LoginError
-import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.LoginResult
+import com.gbetton.radiator.feature.login.data.RememberedSession
 import com.gbetton.radiator.feature.radiators.data.OperatingState
 import com.gbetton.radiator.feature.radiators.data.RadiatorRepository
 import com.gbetton.radiator.feature.radiators.data.RadiatorsError
 import com.gbetton.radiator.feature.radiators.data.RadiatorsResult
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Reads the radiators in the background and updates the status bar icon. It only reads: it never sends
  * a command. When the app was closed, its Overkiz session is gone, so the check signs in again with the
- * credentials the user chose to remember.
+ * credentials the user chose to remember, through [session], unless the user logged out. [radiatorRepository]
+ * must not sign in again on its own, or a failed sign in would be tried twice.
  */
 class RadiatorStatusCheck(
     private val radiatorRepository: RadiatorRepository,
-    private val loginRepository: LoginRepository,
-    private val credentialStore: CredentialStore,
+    private val session: RememberedSession,
     private val notifier: RadiatorStatusNotifier,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** What a check did, for tests and logs. */
     enum class Outcome {
@@ -68,11 +63,12 @@ class RadiatorStatusCheck(
 
     /**
      * Signs in again with the remembered credentials, then reads the radiators. Returns null when the
-     * account cannot be used anymore: no remembered credentials, or credentials refused.
+     * account cannot be used anymore: no remembered credentials, a logout, or credentials refused.
      */
-    private suspend fun readAfterSigningIn(): RadiatorsResult? {
-        val credentials = withContext(ioDispatcher) { credentialStore.load() } ?: return null
-        return when (loginRepository.login(credentials)) {
+    private suspend fun readAfterSigningIn(): RadiatorsResult? =
+        when (session.signInAgain()) {
+            null -> null
+
             LoginResult.Success -> radiatorRepository.radiators()
 
             LoginResult.Failure(LoginError.INVALID_CREDENTIALS) -> null
@@ -80,5 +76,4 @@ class RadiatorStatusCheck(
             // Network, rate limiting or maintenance: the next check tries again.
             is LoginResult.Failure -> RadiatorsResult.Failure(RadiatorsError.SERVICE_UNAVAILABLE)
         }
-    }
 }
