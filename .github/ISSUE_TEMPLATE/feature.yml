@@ -1,7 +1,7 @@
 name: Feature
 description: Add or change a user-visible behavior of the app
 labels: [enhancement]
-projects: ["labot07/1"]
+projects: ["gbetton/1"]
 body:
   - type: textarea
     id: summary

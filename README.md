@@ -129,7 +129,7 @@ The app compiles against API 37.2, targets API 37 (Android 17) and supports devi
 
 1. Clone the repository:
    ```sh
-   git clone https://github.com/labot07/Radiator-Thermor.git
+   git clone https://github.com/gbetton/Radiator-Thermor.git
    cd Radiator-Thermor
    ```
 2. Point Gradle to your Android SDK. Android Studio does this automatically when the project is opened.

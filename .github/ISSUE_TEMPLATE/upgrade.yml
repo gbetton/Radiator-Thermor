@@ -1,7 +1,7 @@
 name: Upgrade
 description: Upgrade a dependency, the toolchain or a GitHub Action
 labels: [dependencies]
-projects: ["labot07/1"]
+projects: ["gbetton/1"]
 body:
   - type: textarea
     id: summary
