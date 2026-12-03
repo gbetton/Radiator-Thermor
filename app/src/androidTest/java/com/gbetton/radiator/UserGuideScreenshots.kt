@@ -137,7 +137,7 @@ class UserGuideScreenshots {
     fun settings() =
         capture("settings") {
             SettingsScreen(
-                state = SettingsUiState(refreshInterval = RefreshInterval.THIRTY_MINUTES),
+                state = SettingsUiState(refreshInterval = RefreshInterval.THIRTY_MINUTES, radiators = demoRadiators),
                 onBack = {},
                 onRefreshIntervalSelected = {},
                 modifier = it,
