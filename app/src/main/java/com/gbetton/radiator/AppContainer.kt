@@ -1,13 +1,17 @@
 package com.gbetton.radiator
 
 import android.content.Context
+import com.gbetton.radiator.core.network.ATLANTIC_API_URL
 import com.gbetton.radiator.core.network.InMemoryCookieJar
 import com.gbetton.radiator.core.security.KeystoreStringCipher
+import com.gbetton.radiator.feature.addbridge.data.AtlanticBridgePairing
+import com.gbetton.radiator.feature.addbridge.data.BridgePairing
 import com.gbetton.radiator.feature.addradiator.data.OverkizRadiatorPairing
 import com.gbetton.radiator.feature.addradiator.data.RadiatorPairing
 import com.gbetton.radiator.feature.createaccount.data.AccountCreationRepository
 import com.gbetton.radiator.feature.createaccount.data.AtlanticAccountCreationRepository
 import com.gbetton.radiator.feature.login.data.AtlanticTokenStore
+import com.gbetton.radiator.feature.login.data.AtlanticUserClient
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.EncryptedCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginRepository
@@ -37,6 +41,7 @@ import com.gbetton.radiator.feature.settings.data.SharedPreferencesRefreshInterv
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 
 /** Creates the app's long-lived dependencies (manual dependency injection). */
@@ -62,6 +67,13 @@ class AppContainer(
     val radiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
 
     val radiatorPairing: RadiatorPairing by lazy { OverkizRadiatorPairing(httpClient) }
+
+    val bridgePairing: BridgePairing by lazy {
+        AtlanticBridgePairing(
+            AtlanticUserClient(httpClient, atlanticTokenStore, credentialStore, ATLANTIC_API_URL.toHttpUrl()),
+            homeName = context.getString(R.string.add_bridge_home_name),
+        )
+    }
 
     val radiatorRemoval: RadiatorRemoval by lazy {
         AtlanticRadiatorRemoval(httpClient, atlanticTokenStore, credentialStore)
