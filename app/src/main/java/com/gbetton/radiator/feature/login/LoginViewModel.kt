@@ -158,6 +158,7 @@ class LoginViewModel(
 
     fun signOut() {
         statusScheduler.stop()
+        loginRepository.logout()
         _uiState.update { state ->
             state.copy(
                 signedInAs = null,

@@ -4,6 +4,9 @@ package com.gbetton.radiator.feature.login.data
 interface LoginRepository {
     /** Authenticates with the given Cozytouch account and opens an Overkiz session on success. */
     suspend fun login(credentials: Credentials): LoginResult
+
+    /** Forgets what the last login kept in memory for the signed-in user. */
+    fun logout() = Unit
 }
 
 /** A Cozytouch account. [toString] hides the password so it never ends up in logs. */

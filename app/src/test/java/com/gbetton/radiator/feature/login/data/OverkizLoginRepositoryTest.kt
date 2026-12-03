@@ -9,6 +9,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -16,6 +17,7 @@ class OverkizLoginRepositoryTest {
     private val server = MockWebServer()
     private val cookieJar = InMemoryCookieJar()
     private val client = OkHttpClient.Builder().cookieJar(cookieJar).build()
+    private val tokenStore = AtlanticTokenStore()
     private lateinit var repository: OverkizLoginRepository
 
     private val credentials = Credentials(username = "jane@example.com", password = "s3cret&=")
@@ -28,6 +30,7 @@ class OverkizLoginRepositoryTest {
                 client = client,
                 atlanticApiUrl = server.url("/atlantic/"),
                 overkizApiUrl = server.url("/overkiz/enduserAPI/"),
+                tokenStore = tokenStore,
                 ioDispatcher = Dispatchers.Unconfined,
             )
     }
@@ -75,6 +78,21 @@ class OverkizLoginRepositoryTest {
 
             val nextRequest = Request.Builder().url(server.url("/overkiz/enduserAPI/setup")).build()
             assertEquals("session-789", cookieJar.loadForRequest(nextRequest.url).single().value)
+            assertEquals("token-123", tokenStore.token)
+        }
+
+    @Test
+    fun `a failed login or a logout forgets the Atlantic token`() =
+        runTest {
+            tokenStore.token = "previous-token"
+            server.enqueue(json(400, """{"error":"invalid_grant"}"""))
+
+            repository.login(credentials)
+            assertNull(tokenStore.token)
+
+            tokenStore.token = "token-123"
+            repository.logout()
+            assertNull(tokenStore.token)
         }
 
     @Test
