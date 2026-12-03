@@ -64,8 +64,7 @@ class RadiatorsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() =
-        RadiatorsViewModel(repository, controller, notifier, autoStops, refreshInterval = 60.seconds)
+    private fun createViewModel() = RadiatorsViewModel(repository, controller, notifier, autoStops)
 
     @Test
     fun `starts loading and shows the radiators of the first answer`() =
