@@ -98,7 +98,8 @@ fun List<OverkizDevice>.toRadiators(home: OverkizPlace? = null): List<Radiator> 
         }
 }
 
-private fun OverkizPlace.withSubPlaces(): List<OverkizPlace> = listOf(this) + subPlaces.flatMap { it.withSubPlaces() }
+/** This place and all the places inside it, at any depth. */
+fun OverkizPlace.withSubPlaces(): List<OverkizPlace> = listOf(this) + subPlaces.flatMap { it.withSubPlaces() }
 
 /**
  * Whether the radiator is switched on. The operating mode tells it ("standby" is off, any other mode such as
@@ -130,7 +131,7 @@ private fun OverkizDevice.number(name: String): Double? = primitive(name)?.doubl
 
 private fun OverkizDevice.text(name: String): String? = primitive(name)?.contentOrNull?.lowercase()
 
-private const val UI_CLASS_HEATING_SYSTEM = "HeatingSystem"
+internal const val UI_CLASS_HEATING_SYSTEM = "HeatingSystem"
 private const val UI_CLASS_TEMPERATURE_SENSOR = "TemperatureSensor"
 
 private const val STATE_TEMPERATURE = "core:TemperatureState"

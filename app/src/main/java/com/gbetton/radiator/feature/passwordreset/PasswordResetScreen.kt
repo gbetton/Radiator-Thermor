@@ -2,15 +2,7 @@ package com.gbetton.radiator.feature.passwordreset
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,12 +16,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gbetton.radiator.R
 import com.gbetton.radiator.feature.passwordreset.data.PasswordResetError
-import com.gbetton.radiator.ui.component.BackHeader
 import com.gbetton.radiator.ui.component.LoadingButton
+import com.gbetton.radiator.ui.component.StepScreen
 import com.gbetton.radiator.ui.theme.RadiatorTheme
 
 /**
@@ -85,36 +76,26 @@ fun PasswordResetScreen(
     actions: PasswordResetActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
-        BackHeader(title = stringResource(R.string.password_reset_title), onBack = actions.onBack)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text =
-                    stringResource(
-                        R.string.password_reset_step,
-                        state.step.ordinal + 1,
-                        PasswordResetStep.entries.size,
-                    ),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            when (state.step) {
-                PasswordResetStep.EMAIL -> EmailStep(state, actions)
-                PasswordResetStep.CODE -> CodeStep(state, actions)
-                PasswordResetStep.NEW_PASSWORD -> NewPasswordStep(state, actions)
-            }
-            state.error?.let { error ->
-                Text(
-                    text = stringResource(error.messageRes(state.step)),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            StepButtons(state, actions)
+    StepScreen(
+        title = stringResource(R.string.password_reset_title),
+        step = state.step.ordinal + 1,
+        stepCount = PasswordResetStep.entries.size,
+        onBack = actions.onBack,
+        modifier = modifier,
+    ) {
+        when (state.step) {
+            PasswordResetStep.EMAIL -> EmailStep(state, actions)
+            PasswordResetStep.CODE -> CodeStep(state, actions)
+            PasswordResetStep.NEW_PASSWORD -> NewPasswordStep(state, actions)
         }
+        state.error?.let { error ->
+            Text(
+                text = stringResource(error.messageRes(state.step)),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        StepButtons(state, actions)
     }
 }
 

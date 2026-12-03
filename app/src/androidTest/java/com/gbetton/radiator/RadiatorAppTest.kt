@@ -3,6 +3,7 @@ package com.gbetton.radiator
 import android.Manifest
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +13,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import com.gbetton.radiator.feature.addradiator.AddRadiatorViewModel
+import com.gbetton.radiator.feature.addradiator.data.FoundRadiator
+import com.gbetton.radiator.feature.addradiator.data.PairingResult
+import com.gbetton.radiator.feature.addradiator.data.RadiatorPairing
+import com.gbetton.radiator.feature.addradiator.data.Room
+import com.gbetton.radiator.feature.addradiator.data.RoomChoice
 import com.gbetton.radiator.feature.login.LoginViewModel
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
@@ -73,6 +80,10 @@ class RadiatorAppTest {
                     passwordResetViewModel = { _, email ->
                         remember { PasswordResetViewModel(SucceedingPasswordReset(), email) }
                     },
+                    addRadiatorViewModel = {
+                        val scope = rememberCoroutineScope()
+                        remember { AddRadiatorViewModel(SucceedingPairing(), scope) }
+                    },
                 )
             }
         }
@@ -123,6 +134,35 @@ class RadiatorAppTest {
 
         composeRule.onNodeWithContentDescription(text(R.string.back)).performClick()
         composeRule.onNodeWithText("Salon").assertIsDisplayed()
+    }
+
+    @Test
+    fun aRadiatorAddedFromTheListShowsThatItWasAdded() {
+        signIn(OneRadiatorRepository())
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_add)).performClick()
+        composeRule.onNodeWithText(text(R.string.add_radiator_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.add_radiator_search)).performClick()
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Bureau").fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNodeWithText(text(R.string.add_radiator_add)).performClick()
+
+        composeRule.waitUntil {
+            composeRule.onAllNodesWithText(text(R.string.radiators_added)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(text(R.string.radiators_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theAddFlowClosesBackToTheList() {
+        signIn(OneRadiatorRepository())
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Salon").fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_add)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.back)).performClick()
+
+        composeRule.onNodeWithText("Salon").assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.radiators_added)).assertDoesNotExist()
     }
 
     @Test
@@ -205,6 +245,20 @@ class RadiatorAppTest {
         override fun start() = Unit
 
         override fun stop() = Unit
+    }
+
+    private class SucceedingPairing : RadiatorPairing {
+        override suspend fun search(): PairingResult<FoundRadiator> =
+            PairingResult.Success(
+                FoundRadiator("gateway", listOf("io://gateway/222222#1"), "home", listOf(Room("bureau", "Bureau"))),
+            )
+
+        override suspend fun add(
+            radiator: FoundRadiator,
+            room: RoomChoice,
+        ): PairingResult<Unit> = PairingResult.Success(Unit)
+
+        override suspend fun abandon(radiator: FoundRadiator) = Unit
     }
 
     private class NoOrderStore : RadiatorOrderStore {

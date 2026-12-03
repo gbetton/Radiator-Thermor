@@ -3,6 +3,8 @@ package com.gbetton.radiator
 import android.content.Context
 import com.gbetton.radiator.core.network.InMemoryCookieJar
 import com.gbetton.radiator.core.security.KeystoreStringCipher
+import com.gbetton.radiator.feature.addradiator.data.OverkizRadiatorPairing
+import com.gbetton.radiator.feature.addradiator.data.RadiatorPairing
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.EncryptedCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginRepository
@@ -27,6 +29,9 @@ import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusSchedul
 import com.gbetton.radiator.feature.radiators.notification.WorkManagerRadiatorStatusScheduler
 import com.gbetton.radiator.feature.settings.data.RefreshIntervalStore
 import com.gbetton.radiator.feature.settings.data.SharedPreferencesRefreshIntervalStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
 /** Creates the app's long-lived dependencies (manual dependency injection). */
@@ -45,6 +50,11 @@ class AppContainer(
     val radiatorRepository: RadiatorRepository by lazy { OverkizRadiatorRepository(httpClient) }
 
     val radiatorController: RadiatorController by lazy { OverkizRadiatorController(httpClient) }
+
+    val radiatorPairing: RadiatorPairing by lazy { OverkizRadiatorPairing(httpClient) }
+
+    /** Runs work that must outlive a screen, such as abandoning a pairing the user left. */
+    val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val radiatorOrderStore: RadiatorOrderStore by lazy {
         SharedPreferencesRadiatorOrderStore(

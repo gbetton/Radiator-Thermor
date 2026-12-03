@@ -99,6 +99,25 @@ every 15 minutes, every 30 minutes or every hour.
 
 <br clear="right">
 
+### Add a radiator
+
+| 1. Prepare | 2. Search | 3. Room |
+| --- | --- | --- |
+| <img src="docs/user-guide/add-radiator-1-prepare.png" alt="Add a radiator, preparation step" width="230"> | <img src="docs/user-guide/add-radiator-2-search.png" alt="Add a radiator, search step" width="230"> | <img src="docs/user-guide/add-radiator-3-room.png" alt="Add a radiator, room step" width="230"> |
+
+The **+** icon of the radiator list adds a Thermor radiator connected via io through your Cozytouch bridge, one
+radiator at a time:
+
+1. On the radiator, open Menu > Paramétrages > Connectivité > Connexion, then tap **Rechercher le radiateur**
+   (search for the radiator).
+2. The bridge looks for the radiator showing its connection screen. This can take a minute.
+3. Choose the radiator's room (**Pièce**): a room without a radiator yet, or **Nouvelle pièce** (new room) with
+   its name. Then tap **Ajouter** (add).
+
+You are back on the radiator list, which shows **Radiateur ajouté.** (radiator added) and the new radiator. Other
+devices and connection methods are not supported. To put a radiator in a room that already has io radiators, use
+the Cozytouch app.
+
 ### Reset a forgotten password
 
 | 1. Email address | 2. Code | 3. New password |

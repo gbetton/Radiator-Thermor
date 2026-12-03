@@ -19,7 +19,6 @@
     <string name="login_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
 
     <string name="password_reset_title">Mot de passe oublié</string>
-    <string name="password_reset_step">Étape %1$d/%2$d</string>
     <string name="password_reset_email">Adresse e-mail</string>
     <string name="password_reset_email_missing">Saisissez votre adresse e-mail.</string>
     <string name="password_reset_send_code">Envoyer le code</string>
@@ -61,6 +60,8 @@
     <!-- TalkBack actions that move a radiator card within its group. -->
     <string name="radiators_move_up">Monter</string>
     <string name="radiators_move_down">Descendre</string>
+    <string name="radiators_add">Nouveau radiateur</string>
+    <string name="radiators_added">Radiateur ajouté.</string>
     <string name="radiators_open_settings">Réglages</string>
     <string name="radiators_setpoint_decrease">Baisser la consigne</string>
     <string name="radiators_setpoint_increase">Augmenter la consigne</string>
@@ -100,4 +101,26 @@
     <string name="radiators_end_time_confirm">Valider</string>
     <string name="radiators_end_time_keyboard">Saisir au clavier</string>
     <string name="radiators_end_time_dial">Choisir sur le cadran</string>
+
+    <!-- Add a radiator (#52) -->
+    <string name="add_radiator_title">Nouveau radiateur</string>
+    <string name="add_radiator_prepare">Sur le radiateur, ouvrez Menu &gt; Paramétrages &gt; Connectivité &gt; Connexion, puis appuyez sur Rechercher.</string>
+    <string name="add_radiator_search">Rechercher le radiateur</string>
+    <string name="add_radiator_searching">Recherche…</string>
+    <string name="add_radiator_room">Pièce</string>
+    <string name="add_radiator_new_room">Nouvelle pièce</string>
+    <string name="add_radiator_room_name">Nom de la pièce</string>
+    <string name="add_radiator_room_name_missing">Saisissez le nom de la pièce.</string>
+    <string name="add_radiator_add">Ajouter</string>
+    <string name="add_radiator_error_network">Impossible de joindre le serveur. Vérifiez votre connexion Internet, puis réessayez.</string>
+    <string name="add_radiator_error_session_expired">Votre session a expiré. Reconnectez-vous pour ajouter un radiateur.</string>
+    <string name="add_radiator_error_service_unavailable">Le serveur est indisponible ou en maintenance. Réessayez plus tard.</string>
+    <string name="add_radiator_error_no_bridge">Aucun bridge Cozytouch n’est associé à ce compte.</string>
+    <string name="add_radiator_error_not_found">Aucun radiateur trouvé. Vérifiez que l’écran Connexion est affiché sur le radiateur, puis réessayez.</string>
+    <string name="add_radiator_error_several_radiators">Plusieurs radiateurs sont en connexion. Ajoutez-les un par un.</string>
+    <string name="add_radiator_error_unsupported">Cet appareil n’est pas un radiateur Thermor io pris en charge.</string>
+    <string name="add_radiator_error_failed">L’ajout du radiateur a échoué. Réessayez.</string>
+
+    <!-- Progress of a screen that walks the user through steps, such as the password reset. -->
+    <string name="step_label">Étape %1$d/%2$d</string>
 </resources>

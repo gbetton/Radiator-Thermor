@@ -368,6 +368,31 @@ class RadiatorsScreenTest {
     }
 
     @Test
+    fun thePlusIconStartsAddingARadiator() {
+        var adds = 0
+        show(RadiatorsUiState(isLoading = false), RadiatorsActions(onAddRadiator = { adds++ }))
+
+        composeRule.onNodeWithContentDescription(text(R.string.radiators_add)).performClick()
+
+        assertEquals(1, adds)
+    }
+
+    @Test
+    fun aRadiatorJustAddedIsAnnounced() {
+        composeRule.setContent {
+            RadiatorTheme {
+                RadiatorsScreen(
+                    state = RadiatorsUiState(isLoading = false),
+                    actions = RadiatorsActions(),
+                    radiatorAdded = true,
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.radiators_added)).assertIsDisplayed()
+    }
+
+    @Test
     fun theSettingsIconOpensTheSettings() {
         var opens = 0
         show(RadiatorsUiState(isLoading = false), RadiatorsActions(onOpenSettings = { opens++ }))
