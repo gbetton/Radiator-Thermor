@@ -31,7 +31,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalTime
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** What the radiator list shows. */
@@ -85,8 +84,6 @@ class RadiatorsViewModel(
     private val controller: RadiatorController,
     private val statusNotifier: RadiatorStatusNotifier,
     private val autoStops: AutoStops,
-    private val refreshInterval: Duration = DEFAULT_REFRESH_INTERVAL,
-    private val setpointDelay: Duration = DEFAULT_SETPOINT_DELAY,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(RadiatorsUiState())
     val uiState: StateFlow<RadiatorsUiState> = _uiState.asStateFlow()
@@ -133,7 +130,7 @@ class RadiatorsViewModel(
         if (radiatorId in _uiState.value.pendingCommands) return
         _uiState.clearFailedStop(autoStops, radiatorId)
         viewModelScope.launch {
-            val result = sendCommand(radiatorId) { controller.setPower(radiatorId, on) }
+            val result = _uiState.sendCommand(radiatorId) { controller.setPower(radiatorId, on) }
             if (result == CommandResult.Success) {
                 _uiState.updateRadiator(radiatorId) {
                     it.copy(operatingState = if (on) OperatingState.ON else OperatingState.OFF)
@@ -149,7 +146,7 @@ class RadiatorsViewModel(
 
     /**
      * Moves the chosen setpoint by [steps] of 0.5 °C, within what the radiator accepts. The command is sent
-     * once the user has stopped pressing for [setpointDelay], so repeated presses send a single command.
+     * once the user has stopped pressing for [SETPOINT_DELAY], so repeated presses send a single command.
      */
     fun changeSetpoint(
         radiatorId: String,
@@ -170,8 +167,8 @@ class RadiatorsViewModel(
         setpointJobs.remove(radiatorId)?.cancel()
         setpointJobs[radiatorId] =
             viewModelScope.launch {
-                delay(setpointDelay)
-                val result = sendCommand(radiatorId) { controller.setSetpoint(radiatorId, chosen) }
+                delay(SETPOINT_DELAY)
+                val result = _uiState.sendCommand(radiatorId) { controller.setSetpoint(radiatorId, chosen) }
                 if (result == CommandResult.Success) _uiState.updateRadiator(radiatorId) { it.copy(setpoint = chosen) }
                 // Keep a newer choice made while this one was being sent; it has its own command.
                 _uiState.update { ui ->
@@ -201,29 +198,6 @@ class RadiatorsViewModel(
         _uiState.update { it.copy(askExactAlarmPermission = false) }
     }
 
-    /**
-     * Marks the radiator busy while [command] runs, and records its error if it fails. The busy mark is
-     * removed even when the command is cancelled, for example by a newer setpoint press.
-     */
-    private suspend fun sendCommand(
-        radiatorId: String,
-        command: suspend () -> CommandResult,
-    ): CommandResult {
-        _uiState.update {
-            it.copy(pendingCommands = it.pendingCommands + radiatorId, commandErrors = it.commandErrors - radiatorId)
-        }
-        val result =
-            try {
-                command()
-            } finally {
-                _uiState.update { it.copy(pendingCommands = it.pendingCommands - radiatorId) }
-            }
-        if (result is CommandResult.Failure) {
-            _uiState.update { it.copy(commandErrors = it.commandErrors + (radiatorId to result.error)) }
-        }
-        return result
-    }
-
     /** Refresh asked by the user, for example with pull to refresh or a retry button. */
     fun refresh() {
         if (_uiState.value.isRefreshing) return
@@ -232,13 +206,13 @@ class RadiatorsViewModel(
     }
 
     /**
-     * Loads the radiators now, then again every [refreshInterval], until the caller is cancelled.
+     * Loads the radiators now, then again every [REFRESH_INTERVAL], until the caller is cancelled.
      * The screen calls it while it is visible, so nothing is polled in the background.
      */
     suspend fun keepRefreshed() {
         while (true) {
             load()
-            delay(refreshInterval)
+            delay(REFRESH_INTERVAL)
         }
     }
 
@@ -262,10 +236,10 @@ class RadiatorsViewModel(
 
     companion object {
         /** Often enough to follow changes made elsewhere, rarely enough to stay well within Overkiz rate limits. */
-        val DEFAULT_REFRESH_INTERVAL = 60.seconds
+        val REFRESH_INTERVAL = 60.seconds
 
         /** Time without pressing − or + before the chosen setpoint is sent. */
-        val DEFAULT_SETPOINT_DELAY = 2.seconds
+        val SETPOINT_DELAY = 2.seconds
 
         /** Thermor radiators accept setpoints by steps of 0.5 °C. */
         const val SETPOINT_STEP = 0.5
@@ -317,6 +291,29 @@ private fun MutableStateFlow<RadiatorsUiState>.refreshAutoStops(autoStops: AutoS
             failedStops = stops.mapNotNull { (id, stop) -> stop.failedStop?.let { id to it } }.toMap(),
         )
     }
+}
+
+/**
+ * Marks the radiator busy while [command] runs, and records its error if it fails. The busy mark is
+ * removed even when the command is cancelled, for example by a newer setpoint press.
+ */
+private suspend fun MutableStateFlow<RadiatorsUiState>.sendCommand(
+    radiatorId: String,
+    command: suspend () -> CommandResult,
+): CommandResult {
+    update {
+        it.copy(pendingCommands = it.pendingCommands + radiatorId, commandErrors = it.commandErrors - radiatorId)
+    }
+    val result =
+        try {
+            command()
+        } finally {
+            update { it.copy(pendingCommands = it.pendingCommands - radiatorId) }
+        }
+    if (result is CommandResult.Failure) {
+        update { it.copy(commandErrors = it.commandErrors + (radiatorId to result.error)) }
+    }
+    return result
 }
 
 private fun MutableStateFlow<RadiatorsUiState>.updateRadiator(
