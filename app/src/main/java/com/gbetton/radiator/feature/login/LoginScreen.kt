@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,20 +21,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentType
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gbetton.radiator.R
 import com.gbetton.radiator.feature.login.data.LoginError
+import com.gbetton.radiator.ui.component.FormMessage
+import com.gbetton.radiator.ui.component.FormTextField
 import com.gbetton.radiator.ui.component.LoadingButton
 import com.gbetton.radiator.ui.theme.RadiatorTheme
 
@@ -45,6 +40,7 @@ import com.gbetton.radiator.ui.theme.RadiatorTheme
 @Composable
 fun LoginRoute(
     onForgotPassword: (email: String) -> Unit,
+    onCreateAccount: (email: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
 ) {
@@ -59,6 +55,7 @@ fun LoginRoute(
                 onSignIn = viewModel::signIn,
                 onDeleteSavedCredentials = viewModel::deleteSavedCredentials,
                 onForgotPassword = { onForgotPassword(state.username) },
+                onCreateAccount = { onCreateAccount(state.username) },
             ),
         modifier = modifier,
     )
@@ -72,6 +69,7 @@ data class LoginActions(
     val onSignIn: () -> Unit = {},
     val onDeleteSavedCredentials: () -> Unit = {},
     val onForgotPassword: () -> Unit = {},
+    val onCreateAccount: () -> Unit = {},
 )
 
 @Composable
@@ -115,20 +113,8 @@ private fun LoginForm(
         Checkbox(checked = state.rememberCredentials, onCheckedChange = null)
         Text(text = stringResource(R.string.login_remember), modifier = Modifier.padding(start = 8.dp))
     }
-    if (state.passwordResetDone) {
-        Text(
-            text = stringResource(R.string.login_password_reset_done),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-    }
-    state.error?.let { error ->
-        Text(
-            text = stringResource(error.messageRes()),
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-    }
+    state.confirmation?.let { FormMessage(text = stringResource(it.messageRes()), isError = false) }
+    state.error?.let { FormMessage(text = stringResource(it.messageRes()), isError = true) }
     LoadingButton(text = stringResource(R.string.login_submit), isLoading = state.isLoading, onClick = actions.onSignIn)
     // Grouped so the secondary links sit closer to each other than the form's 16 dp spacing.
     Column(
@@ -137,6 +123,9 @@ private fun LoginForm(
     ) {
         TextButton(onClick = actions.onForgotPassword, enabled = !state.isLoading) {
             Text(text = stringResource(R.string.login_forgot_password))
+        }
+        TextButton(onClick = actions.onCreateAccount, enabled = !state.isLoading) {
+            Text(text = stringResource(R.string.login_create_account))
         }
         if (state.hasSavedCredentials) {
             TextButton(onClick = actions.onDeleteSavedCredentials, enabled = !state.isLoading) {
@@ -151,47 +140,34 @@ private fun CredentialFields(
     state: LoginUiState,
     actions: LoginActions,
 ) {
-    OutlinedTextField(
+    FormTextField(
         value = state.username,
         onValueChange = actions.onUsernameChange,
-        label = { Text(stringResource(R.string.login_username)) },
-        isError = state.usernameMissing,
-        supportingText =
-            if (state.usernameMissing) {
-                { Text(stringResource(R.string.login_username_missing)) }
-            } else {
-                null
-            },
-        singleLine = true,
+        label = R.string.login_username,
+        error = R.string.login_username_missing.takeIf { state.usernameMissing },
         enabled = !state.isLoading,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .semantics { contentType = ContentType.Username },
+        keyboardType = KeyboardType.Email,
+        contentType = ContentType.Username,
+        imeAction = ImeAction.Next,
     )
-    OutlinedTextField(
+    FormTextField(
         value = state.password,
         onValueChange = actions.onPasswordChange,
-        label = { Text(stringResource(R.string.login_password)) },
-        isError = state.passwordMissing,
-        supportingText =
-            if (state.passwordMissing) {
-                { Text(stringResource(R.string.login_password_missing)) }
-            } else {
-                null
-            },
-        singleLine = true,
+        label = R.string.login_password,
+        error = R.string.login_password_missing.takeIf { state.passwordMissing },
         enabled = !state.isLoading,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { actions.onSignIn() }),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .semantics { contentType = ContentType.Password },
+        keyboardType = KeyboardType.Password,
+        contentType = ContentType.Password,
+        onDone = actions.onSignIn,
     )
 }
+
+@StringRes
+private fun LoginConfirmation.messageRes(): Int =
+    when (this) {
+        LoginConfirmation.PASSWORD_RESET -> R.string.login_password_reset_done
+        LoginConfirmation.ACCOUNT_CREATED -> R.string.login_account_created
+    }
 
 @StringRes
 private fun LoginError.messageRes(): Int =

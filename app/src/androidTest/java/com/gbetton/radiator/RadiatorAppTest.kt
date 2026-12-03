@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -19,6 +20,9 @@ import com.gbetton.radiator.feature.addradiator.data.PairingResult
 import com.gbetton.radiator.feature.addradiator.data.RadiatorPairing
 import com.gbetton.radiator.feature.addradiator.data.Room
 import com.gbetton.radiator.feature.addradiator.data.RoomChoice
+import com.gbetton.radiator.feature.createaccount.CreateAccountViewModel
+import com.gbetton.radiator.feature.createaccount.data.AccountCreationRepository
+import com.gbetton.radiator.feature.createaccount.data.AccountCreationResult
 import com.gbetton.radiator.feature.login.LoginViewModel
 import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
@@ -84,6 +88,9 @@ class RadiatorAppTest {
                         val scope = rememberCoroutineScope()
                         remember { AddRadiatorViewModel(SucceedingPairing(), scope) }
                     },
+                    createAccountViewModel = { _, email ->
+                        remember { CreateAccountViewModel(SucceedingAccountCreation(), email) }
+                    },
                 )
             }
         }
@@ -101,19 +108,40 @@ class RadiatorAppTest {
         setContentSignedOut()
         composeRule.onNodeWithText(text(R.string.login_username)).performTextInput("jane@example.com")
 
-        composeRule.onNodeWithText(text(R.string.login_forgot_password)).performClick()
+        composeRule.onNodeWithText(text(R.string.login_forgot_password)).performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.password_reset_title)).assertIsDisplayed()
         composeRule.onNodeWithText("jane@example.com").assertIsDisplayed()
 
-        composeRule.onNodeWithText(text(R.string.password_reset_send_code)).performClick()
+        composeRule.onNodeWithText(text(R.string.password_reset_send_code)).performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.password_reset_code)).performTextInput("123456")
-        composeRule.onNodeWithText(text(R.string.password_reset_validate_code)).performClick()
+        composeRule.onNodeWithText(text(R.string.password_reset_validate_code)).performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.password_reset_password)).performTextInput("n3w")
         composeRule.onNodeWithText(text(R.string.password_reset_confirmation)).performTextInput("n3w")
-        composeRule.onNodeWithText(text(R.string.password_reset_save)).performClick()
+        composeRule.onNodeWithText(text(R.string.password_reset_save)).performScrollTo().performClick()
 
-        composeRule.onNodeWithText(text(R.string.login_password_reset_done)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.login_title)).assertIsDisplayed()
+        // The login form scrolls: on a small screen with the keyboard open, the message can be out of view.
+        composeRule.onNodeWithText(text(R.string.login_password_reset_done)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.login_title)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun anAccountCreationStartsWithTheTypedAddressAndEndsOnTheLoginScreen() {
+        setContentSignedOut()
+        composeRule.onNodeWithText(text(R.string.login_username)).performTextInput("new@example.com")
+
+        composeRule.onNodeWithText(text(R.string.login_create_account)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.create_account_title)).assertIsDisplayed()
+        composeRule.onNodeWithText("new@example.com").assertIsDisplayed()
+
+        composeRule.onNodeWithText(text(R.string.create_account_password)).performTextInput("S3cret!pass")
+        composeRule.onNodeWithText(text(R.string.create_account_confirmation)).performTextInput("S3cret!pass")
+        composeRule.onNodeWithText(text(R.string.create_account_terms)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.create_account_submit)).performScrollTo().performClick()
+
+        // The login form scrolls: on a small screen with the keyboard open, the message can be out of view.
+        composeRule.onNodeWithText(text(R.string.login_account_created)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.login_title)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("new@example.com").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -207,6 +235,13 @@ class RadiatorAppTest {
             token: ResetToken,
             password: String,
         ) = PasswordResetResult.Success(Unit)
+    }
+
+    private class SucceedingAccountCreation : AccountCreationRepository {
+        override suspend fun createAccount(
+            email: String,
+            password: String,
+        ) = AccountCreationResult.Success
     }
 
     private class ExpiredSessionRepository : RadiatorRepository {

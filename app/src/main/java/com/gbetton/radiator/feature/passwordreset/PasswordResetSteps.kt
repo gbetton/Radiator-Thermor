@@ -1,11 +1,6 @@
 package com.gbetton.radiator.feature.passwordreset
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,9 +12,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import com.gbetton.radiator.R
+import com.gbetton.radiator.ui.component.FormTextField
 
 // The content of each step of the password reset screen, between the step number and the buttons.
 
@@ -28,7 +22,7 @@ internal fun EmailStep(
     state: PasswordResetUiState,
     actions: PasswordResetActions,
 ) {
-    ResetField(
+    FormTextField(
         value = state.email,
         onValueChange = actions.onEmailChange,
         label = R.string.password_reset_email,
@@ -46,7 +40,7 @@ internal fun CodeStep(
     actions: PasswordResetActions,
 ) {
     Text(text = stringResource(R.string.password_reset_code_explanation, state.email))
-    ResetField(
+    FormTextField(
         value = state.code,
         onValueChange = actions.onCodeChange,
         label = R.string.password_reset_code,
@@ -71,7 +65,7 @@ internal fun NewPasswordStep(
     actions: PasswordResetActions,
 ) {
     Text(text = stringResource(R.string.password_reset_password_explanation))
-    ResetField(
+    FormTextField(
         value = state.password,
         onValueChange = actions.onPasswordChange,
         label = R.string.password_reset_password,
@@ -81,7 +75,7 @@ internal fun NewPasswordStep(
         contentType = ContentType.NewPassword,
         imeAction = ImeAction.Next,
     )
-    ResetField(
+    FormTextField(
         value = state.confirmation,
         onValueChange = actions.onConfirmationChange,
         label = R.string.password_reset_confirmation,
@@ -90,35 +84,5 @@ internal fun NewPasswordStep(
         keyboardType = KeyboardType.Password,
         contentType = ContentType.NewPassword,
         onDone = actions.onSavePassword,
-    )
-}
-
-// One field style for the whole flow; the parameters are what differs from field to field.
-@Suppress("LongParameterList")
-@Composable
-private fun ResetField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    @StringRes label: Int,
-    @StringRes error: Int?,
-    enabled: Boolean,
-    keyboardType: KeyboardType,
-    contentType: ContentType,
-    imeAction: ImeAction = ImeAction.Done,
-    onDone: () -> Unit = {},
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        isError = error != null,
-        supportingText = error?.let { { Text(stringResource(it)) } },
-        singleLine = true,
-        enabled = enabled,
-        visualTransformation =
-            if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-        modifier = Modifier.fillMaxWidth().semantics { this.contentType = contentType },
     )
 }

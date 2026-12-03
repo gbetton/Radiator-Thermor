@@ -30,11 +30,20 @@ data class LoginUiState(
     val usernameMissing: Boolean = false,
     val passwordMissing: Boolean = false,
     val error: LoginError? = null,
-    /** True after a password reset, until the user edits the form or signs in. */
-    val passwordResetDone: Boolean = false,
+    /** Shown after a password reset or an account creation, until the user edits the form or signs in. */
+    val confirmation: LoginConfirmation? = null,
     /** Username of the signed-in account, or null while signed out. */
     val signedInAs: String? = null,
 )
+
+/** Why the user is back on the login screen, from another screen. */
+enum class LoginConfirmation {
+    /** The user chose a new password. */
+    PASSWORD_RESET,
+
+    /** The user created an account. */
+    ACCOUNT_CREATED,
+}
 
 /**
  * Signs the user in with their Cozytouch account and manages the saved credentials: they are
@@ -75,7 +84,7 @@ class LoginViewModel(
                 username = username,
                 usernameMissing = false,
                 error = null,
-                passwordResetDone = false,
+                confirmation = null,
             )
         }
     }
@@ -86,7 +95,7 @@ class LoginViewModel(
                 password = password,
                 passwordMissing = false,
                 error = null,
-                passwordResetDone = false,
+                confirmation = null,
             )
         }
     }
@@ -105,7 +114,7 @@ class LoginViewModel(
             _uiState.update { it.copy(usernameMissing = usernameMissing, passwordMissing = passwordMissing) }
             return
         }
-        _uiState.update { it.copy(isLoading = true, error = null, passwordResetDone = false) }
+        _uiState.update { it.copy(isLoading = true, error = null, confirmation = null) }
         viewModelScope.launch {
             when (val result = loginRepository.login(credentials)) {
                 LoginResult.Success -> onSignedIn(credentials, state.rememberCredentials)
@@ -126,7 +135,15 @@ class LoginViewModel(
     }
 
     /** Called after a password reset: the user signs in again with [email] and the new password. */
-    fun onPasswordReset(email: String) {
+    fun onPasswordReset(email: String) = returnWith(email, LoginConfirmation.PASSWORD_RESET)
+
+    /** Called after an account creation: the user signs in with the new account's [email] and password. */
+    fun onAccountCreated(email: String) = returnWith(email, LoginConfirmation.ACCOUNT_CREATED)
+
+    private fun returnWith(
+        email: String,
+        confirmation: LoginConfirmation,
+    ) {
         _uiState.update {
             it.copy(
                 username = email,
@@ -134,7 +151,7 @@ class LoginViewModel(
                 usernameMissing = false,
                 passwordMissing = false,
                 error = null,
-                passwordResetDone = true,
+                confirmation = confirmation,
             )
         }
     }

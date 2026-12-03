@@ -118,9 +118,26 @@ class LoginScreenTest {
     }
 
     @Test
+    fun theCreateAccountLinkIsForwarded() {
+        var clicks = 0
+        show(LoginUiState(), LoginActions(onCreateAccount = { clicks++ }))
+
+        composeRule.onNodeWithText(text(R.string.login_create_account)).performClick()
+
+        assertEquals(1, clicks)
+    }
+
+    @Test
     fun aMessageShowsAfterAPasswordReset() {
-        show(LoginUiState(passwordResetDone = true))
+        show(LoginUiState(confirmation = LoginConfirmation.PASSWORD_RESET))
 
         composeRule.onNodeWithText(text(R.string.login_password_reset_done)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aMessageShowsAfterAnAccountCreation() {
+        show(LoginUiState(confirmation = LoginConfirmation.ACCOUNT_CREATED))
+
+        composeRule.onNodeWithText(text(R.string.login_account_created)).assertIsDisplayed()
     }
 }
