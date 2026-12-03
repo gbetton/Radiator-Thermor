@@ -100,6 +100,13 @@ every 15 minutes, every 30 minutes or every hour.
 
 <br clear="right">
 
+### Remove a radiator
+
+The **Radiateurs** section of the settings (see the screenshot above) lists your radiators. The trash icon next to
+a radiator removes it from your Cozytouch account and bridge, after you confirm with **Supprimer** (remove);
+**Annuler** (cancel) keeps it. The radiator then disappears from the app and from the Cozytouch app: to get it
+back, add it again with **+** (see [Add a radiator](#add-a-radiator)).
+
 ### Add a radiator
 
 | 1. Prepare | 2. Search | 3. Room |
