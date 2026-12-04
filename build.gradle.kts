@@ -31,6 +31,7 @@ spotless {
             "config/**/*.yml",
             "gradle/*.toml",
             ".gitignore",
+            ".gitleaks.toml",
             ".editorconfig",
         )
         trimTrailingWhitespace()

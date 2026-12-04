@@ -1,0 +1,15 @@
+# gitleaks configuration, read by the secret scan in CI (.github/workflows/ci.yml) and by `gitleaks git .`.
+title = "Radiator Thermor"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """
+OAuth client credentials of the Cozytouch app (COZYTOUCH_CLIENT_CREDENTIALS in AtlanticApi.kt): they identify the
+app, not the user, ship in every copy of the Cozytouch app and in open source clients such as pyoverkiz, so they
+are not a secret.
+"""
+# The value itself, wherever it appears: in AtlanticApi.kt, in tests ("Basic ..." headers) and in older commits.
+regexTarget = "match"
+regexes = ['''Q3RfMUpWeVRtSUxYOEllZkE3YVVOQmpGblpVYToyRWNORHpfZHkzNDJVSnFvMlo3cFNKTnZVdjBh''']
