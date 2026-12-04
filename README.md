@@ -14,13 +14,25 @@ The screenshots show made-up radiators.
 Sign in with the email address and password of your Cozytouch account, then tap **Se connecter** (sign in).
 
 - **Se souvenir de moi** (remember me) keeps your credentials, encrypted on the phone. The app then signs in on
-  its own: at launch, behind a **Connexion…** (signing in) screen, and whenever the session expires. It also
+  its own: at launch, behind a **Connexion…** (signing in) screen (see [Signing in on its own](#signing-in-on-its-own)),
+  and whenever the session expires. It also
   lets the app check your radiators in the background for the status bar icon (see
   [Status bar icon](#status-bar-icon)). If signing in on its own fails, the sign-in screen says so, with the form
   filled in.
 - **Supprimer les identifiants enregistrés** (delete saved credentials) erases them from the phone.
 - **Mot de passe oublié ?** (forgot password) opens the [password reset](#reset-a-forgotten-password).
 - **Créer un compte** (create an account) opens the [account creation](#create-an-account).
+
+<br clear="right">
+
+### Signing in on its own
+
+<img src="docs/user-guide/reconnecting.png" alt="Signing in on its own" width="270" align="right">
+
+When you chose **Se souvenir de moi**, the app opens on this **Connexion…** (signing in) screen while it signs
+in with your saved credentials, then shows the radiator list. If signing in fails, the sign-in screen says
+**La reconnexion automatique a échoué.** (signing in on its own failed) with the reason, the form filled in.
+After you log out from the settings, the app opens on the sign-in screen instead, until you sign in again.
 
 <br clear="right">
 
