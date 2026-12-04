@@ -62,6 +62,9 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
+      - name: Test the coverage summary script
+        run: scripts/coverage-summary-test.sh
+
       - name: Build debug APK
         run: ./gradlew assembleDebug
 
@@ -107,14 +110,52 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest
+          # The coverage reports run the unit tests and the instrumented tests (once each) and merge their data.
+          script: ./gradlew jacocoDebugUnitTestReport jacocoDebugAndroidTestReport jacocoDebugReport
+
+      - name: Coverage summary
+        run: |
+          reports=app/build/reports/jacoco
+          scripts/coverage-summary.py "Unit=$reports/debugUnitTest/report.xml" \
+            "Instrumented=$reports/debugAndroidTest/report.xml" "All=$reports/debug/report.xml" > coverage-summary.md
+          cat coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage summary
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-summary
+          path: coverage-summary.md
 
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: instrumented-test-reports
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            app/build/reports/jacoco/
+
+  coverage-comment:
+    name: Coverage comment
+    # A separate job, so that only this small step can write to the pull request. Pull requests from forks
+    # get a read-only token: their coverage stays in the job summary.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: instrumented-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-summary
+
+      # One comment per pull request, updated on every push. A third-party action that can write to pull requests:
+      # pinned to a commit, since a tag can be moved.
+      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: coverage
+          path: coverage-summary.md
 
   release:
     name: Publish release

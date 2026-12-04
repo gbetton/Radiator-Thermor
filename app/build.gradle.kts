@@ -1,4 +1,8 @@
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.variant.ScopedArtifacts
+
 plugins {
+    jacoco
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -49,6 +53,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Instruments unit and instrumented tests with JaCoCo; see the `jacocoDebug*Report` tasks below.
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
@@ -118,4 +127,74 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// JaCoCo coverage reports of the unit tests, the instrumented tests and both together. The Android Gradle Plugin
+// only reports each kind of tests on its own, over slightly different sets of classes; these reports all use the
+// compiled classes of the app, so their numbers can be compared.
+abstract class CoverageReport
+    @Inject
+    constructor(
+        objects: ObjectFactory,
+        archives: ArchiveOperations,
+    ) : JacocoReport() {
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val classJars: ListProperty<RegularFile>
+
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val classDirs: ListProperty<Directory>
+
+        init {
+            classDirectories.setFrom(
+                classDirs.map { dirs -> dirs.map { objects.fileTree().from(it).matching { exclude(EXCLUSIONS) } } },
+                classJars.map { jars -> jars.map { archives.zipTree(it).matching { exclude(EXCLUSIONS) } } },
+            )
+        }
+
+        private companion object {
+            // Generated classes that no test can cover, also left out of the Android Gradle Plugin's reports.
+            val EXCLUSIONS = listOf("**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*")
+        }
+    }
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        // Test task and JaCoCo data files (written thanks to enable*Coverage above) of each kind of tests.
+        val unitTests = "test${name}UnitTest" to "outputs/unit_test_code_coverage/${variant.name}UnitTest/*.exec"
+        val instrumentedTests =
+            "connected${name}AndroidTest" to "outputs/code_coverage/${variant.name}AndroidTest/connected/**/*.ec"
+
+        fun registerReport(
+            reportName: String,
+            what: String,
+            tests: List<Pair<String, String>>,
+        ) {
+            val report =
+                tasks.register<CoverageReport>("jacoco$name${reportName}Report") {
+                    group = "verification"
+                    description = "Writes the JaCoCo coverage report of the $name $what."
+                    dependsOn(tests.map { it.first })
+                    executionData.setFrom(fileTree(layout.buildDirectory) { include(tests.map { it.second }) })
+                    sourceDirectories.setFrom(layout.projectDirectory.dir("src/main/java"))
+                    val output = "reports/jacoco/${variant.name}$reportName"
+                    reports {
+                        xml.required.set(true)
+                        html.required.set(true)
+                        xml.outputLocation.set(layout.buildDirectory.file("$output/report.xml"))
+                        html.outputLocation.set(layout.buildDirectory.dir("$output/html"))
+                    }
+                }
+            variant.artifacts
+                .forScope(ScopedArtifacts.Scope.PROJECT)
+                .use(report)
+                .toGet(ScopedArtifact.CLASSES, CoverageReport::classJars, CoverageReport::classDirs)
+        }
+
+        registerReport("UnitTest", "unit tests", listOf(unitTests))
+        registerReport("AndroidTest", "instrumented tests", listOf(instrumentedTests))
+        registerReport("", "unit and instrumented tests together", listOf(unitTests, instrumentedTests))
+    }
 }

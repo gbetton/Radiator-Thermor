@@ -20,6 +20,7 @@ These are the defaults for this project. Change them through a pull request that
 | Secret storage | Values encrypted with an AES-GCM key from the Android Keystore (`KeystoreStringCipher`) | AndroidX `EncryptedSharedPreferences` is deprecated; the key never leaves the Keystore |
 | Background work | WorkManager periodic work for the status bar icon (every 15 minutes at least, the shortest period Android allows); exact `AlarmManager` alarms for automatic stops, which hand the stop to expedited WorkManager work and are set again after a reboot (`RECEIVE_BOOT_COMPLETED`) | Periodic work survives app restarts and reboots and respects battery limits; a stop must happen at its time, which only exact alarms guarantee while the phone sleeps (`SCHEDULE_EXACT_ALARM`, granted by the user in "Alarms & reminders") |
 | Tests | JUnit 4 for unit tests; AndroidX Test + Compose UI Test for instrumented tests | The default, well-supported Android test stack |
+| Test coverage | JaCoCo through the Android Gradle Plugin (`enableUnitTestCoverage`, `enableAndroidTestCoverage`) and `jacocoDebug*Report` tasks that report unit tests, instrumented tests and both together over the same classes; summarized in CI by `scripts/coverage-summary.py` | No extra plugin or external service; shown in the CI summary and on each pull request. No minimum is enforced yet |
 
 ## Code style
 
