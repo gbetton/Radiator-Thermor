@@ -32,6 +32,7 @@ import com.gbetton.radiator.feature.login.data.CredentialStore
 import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.LoginResult
+import com.gbetton.radiator.feature.login.data.RememberedSession
 import com.gbetton.radiator.feature.passwordreset.PasswordResetViewModel
 import com.gbetton.radiator.feature.passwordreset.data.PasswordResetRepository
 import com.gbetton.radiator.feature.passwordreset.data.PasswordResetResult
@@ -75,8 +76,18 @@ class RadiatorAppTest {
 
     private fun text(id: Int) = composeRule.activity.getString(id)
 
+    private val loginRepository = AcceptingLoginRepository()
+    private val credentialStore = NoCredentialStore()
+    private val autoReconnect = NoAutoReconnect()
+
     private val loginViewModel =
-        LoginViewModel(AcceptingLoginRepository(), NoCredentialStore(), NoOpScheduler(), NoAutoReconnect())
+        LoginViewModel(
+            loginRepository,
+            credentialStore,
+            NoOpScheduler(),
+            autoReconnect,
+            RememberedSession(loginRepository, credentialStore, autoReconnect),
+        )
 
     private fun setContentSignedOut(
         repository: RadiatorRepository = OneRadiatorRepository(),
