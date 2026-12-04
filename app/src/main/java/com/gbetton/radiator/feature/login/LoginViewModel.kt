@@ -11,6 +11,7 @@ import com.gbetton.radiator.feature.login.data.Credentials
 import com.gbetton.radiator.feature.login.data.LoginError
 import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.LoginResult
+import com.gbetton.radiator.feature.login.data.RememberedSession
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +61,8 @@ class LoginViewModel(
     private val credentialStore: CredentialStore,
     private val statusScheduler: RadiatorStatusScheduler,
     private val autoReconnect: AutoReconnectStore,
+    /** Signs in on its own at launch, sharing one sign in with the background work that may run then. */
+    private val session: RememberedSession,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     // Known from the first frame, so the login form never shows for a moment before « Connexion… ».
@@ -75,7 +78,7 @@ class LoginViewModel(
             if (reconnect) {
                 // Signs in on its own with the remembered credentials, unless the user logged out last time.
                 _uiState.update { it.copy(isReconnecting = true) }
-                when (val result = loginRepository.login(saved)) {
+                when (val result = session.signInAgain()) {
                     LoginResult.Success -> {
                         onSignedIn(saved, remember = true)
                         _uiState.update { it.copy(isReconnecting = false) }
@@ -90,6 +93,13 @@ class LoginViewModel(
                                 error = result.error,
                             )
                         }
+                    }
+
+                    // The credentials were deleted or the user logged out meanwhile: the form shows.
+                    null -> {
+                        _uiState.update { it.copy(isReconnecting = false) }
+                        // Deleted credentials must not come back in the form.
+                        if (withContext(ioDispatcher) { credentialStore.load() } == null) return@launch
                     }
                 }
             }
@@ -240,6 +250,7 @@ class LoginViewModel(
                         container.credentialStore,
                         container.radiatorStatusScheduler,
                         container.autoReconnectStore,
+                        container.rememberedSession,
                     )
                 }
             }

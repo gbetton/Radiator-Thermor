@@ -6,11 +6,14 @@ import com.gbetton.radiator.feature.login.data.FakeCredentialStore
 import com.gbetton.radiator.feature.login.data.LoginError
 import com.gbetton.radiator.feature.login.data.LoginRepository
 import com.gbetton.radiator.feature.login.data.LoginResult
+import com.gbetton.radiator.feature.login.data.RememberedSession
 import com.gbetton.radiator.feature.radiators.notification.RadiatorStatusScheduler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -46,8 +49,78 @@ class LoginViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val session = RememberedSession(repository, store, autoReconnect, dispatcher)
+
     private fun createViewModel() =
-        LoginViewModel(repository, store, scheduler, autoReconnect, ioDispatcher = dispatcher)
+        LoginViewModel(repository, store, scheduler, autoReconnect, session, ioDispatcher = dispatcher)
+
+    @Test
+    fun `a sign in on their own at launch and one in the background at the same time send a single login`() =
+        runTest(dispatcher) {
+            store.saved = credentials
+            autoReconnect.enabled = true
+            val pending = CompletableDeferred<LoginResult>()
+            repository.pending = pending
+            val viewModel = createViewModel()
+            // The background status check finds the session expired at the same moment.
+            val background = async { session.signInAgain() }
+            advanceUntilIdle()
+
+            pending.complete(LoginResult.Success)
+            advanceUntilIdle()
+
+            assertEquals(LoginResult.Success, background.await())
+            assertEquals(credentials.username, viewModel.uiState.value.signedInAs)
+            assertEquals(1, repository.logins)
+        }
+
+    /** Starts a view model that waits to sign in on its own, behind a sign in in the background still running. */
+    private fun TestScope.launchBehindBackgroundSignIn(): Pair<LoginViewModel, CompletableDeferred<LoginResult>> {
+        store.saved = credentials
+        autoReconnect.enabled = true
+        val pending = CompletableDeferred<LoginResult>()
+        repository.pending = pending
+        async { session.signInAgain() }
+        runCurrent()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        return viewModel to pending
+    }
+
+    @Test
+    fun `credentials deleted while signing in on their own do not come back in the form`() =
+        runTest(dispatcher) {
+            val (viewModel, pending) = launchBehindBackgroundSignIn()
+
+            viewModel.deleteSavedCredentials()
+            advanceUntilIdle()
+            pending.complete(LoginResult.Failure(LoginError.NETWORK))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isReconnecting)
+            assertNull(state.signedInAs)
+            assertEquals("", state.username)
+            assertEquals("", state.password)
+            assertFalse(state.hasSavedCredentials)
+        }
+
+    @Test
+    fun `a logout while signing in on their own shows the form filled in`() =
+        runTest(dispatcher) {
+            val (viewModel, pending) = launchBehindBackgroundSignIn()
+
+            autoReconnect.enabled = false
+            pending.complete(LoginResult.Failure(LoginError.NETWORK))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isReconnecting)
+            assertNull(state.signedInAs)
+            assertEquals(credentials.username, state.username)
+            assertTrue(state.hasSavedCredentials)
+            assertEquals(1, repository.logins)
+        }
 
     @Test
     fun `at launch the remembered credentials sign in on their own`() =
@@ -391,9 +464,11 @@ class LoginViewModelTest {
         var result: LoginResult = LoginResult.Success
         var pending: CompletableDeferred<LoginResult>? = null
         var lastCredentials: Credentials? = null
+        var logins = 0
         var logouts = 0
 
         override suspend fun login(credentials: Credentials): LoginResult {
+            logins++
             lastCredentials = credentials
             return pending?.await() ?: result
         }
