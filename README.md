@@ -250,10 +250,13 @@ Reports are written to `build/reports/` (detekt) and `app/build/reports/` (lint,
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on every push to `main`:
 
-1. Formatting (`spotlessCheck`), detekt, Android Lint, unit tests, the debug build and an unsigned release build.
-2. Instrumented tests on an API 37 emulator.
+1. A secret scan of the whole git history with [gitleaks](https://github.com/gitleaks/gitleaks) (API keys, tokens,
+   private keys, passwords...). To run it locally, install gitleaks and run `gitleaks git --redact .`. A value that
+   is not a secret is allowed, with the reason, in [`.gitleaks.toml`](.gitleaks.toml).
+2. Formatting (`spotlessCheck`), detekt, Android Lint, unit tests, the debug build and an unsigned release build.
+3. Instrumented tests on an API 37 emulator.
 
-Both jobs must pass before a pull request can be merged.
+These jobs must pass before a pull request can be merged.
 
 The emulator job also measures the test coverage (lines, branches and instructions) of the unit tests, the
 instrumented tests and both together, with the detail by package. It is shown in the summary of the CI run and, on a
