@@ -30,6 +30,7 @@ import com.gbetton.radiator.feature.createaccount.CreateAccountUiState
 import com.gbetton.radiator.feature.login.LoginActions
 import com.gbetton.radiator.feature.login.LoginScreen
 import com.gbetton.radiator.feature.login.LoginUiState
+import com.gbetton.radiator.feature.login.ReconnectingScreen
 import com.gbetton.radiator.feature.passwordreset.PasswordResetActions
 import com.gbetton.radiator.feature.passwordreset.PasswordResetScreen
 import com.gbetton.radiator.feature.passwordreset.PasswordResetStep
@@ -101,6 +102,9 @@ class UserGuideScreenshots {
                 modifier = it,
             )
         }
+
+    @Test
+    fun reconnecting() = capture("reconnecting") { ReconnectingScreen(modifier = it) }
 
     @Test
     fun radiators() =
