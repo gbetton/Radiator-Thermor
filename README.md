@@ -236,6 +236,7 @@ In Android Studio, select the `app` run configuration and press Run.
 | `./gradlew lintDebug` | Android Lint; warnings are treated as errors |
 | `./gradlew testDebugUnitTest` | Local JVM unit tests (`app/src/test`) |
 | `./gradlew connectedDebugAndroidTest` | Instrumented tests on a device or emulator (`app/src/androidTest`) |
+| `./gradlew jacocoDebugReport` | Test coverage of the unit and instrumented tests together (needs a device or emulator); `jacocoDebugUnitTestReport` and `jacocoDebugAndroidTestReport` give each kind on its own. Reports in `app/build/reports/jacoco/` |
 
 Run everything CI runs, except the instrumented tests, before pushing:
 
@@ -253,6 +254,17 @@ Reports are written to `build/reports/` (detekt) and `app/build/reports/` (lint,
 2. Instrumented tests on an API 37 emulator.
 
 Both jobs must pass before a pull request can be merged.
+
+The emulator job also measures the test coverage (lines, branches and instructions) of the unit tests, the
+instrumented tests and both together, with the detail by package. It is shown in the summary of the CI run and, on a
+pull request, in a comment that is updated on every push; the HTML reports are in the `instrumented-test-reports`
+artifact. To get the same summary locally:
+
+```sh
+./gradlew jacocoDebugUnitTestReport jacocoDebugAndroidTestReport jacocoDebugReport
+scripts/coverage-summary.py Unit=app/build/reports/jacoco/debugUnitTest/report.xml \
+  Instrumented=app/build/reports/jacoco/debugAndroidTest/report.xml All=app/build/reports/jacoco/debug/report.xml
+```
 
 ## Releases
 
